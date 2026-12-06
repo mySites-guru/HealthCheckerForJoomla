@@ -41,14 +41,71 @@
              */
             async function parseJsonResponse(response) {
                 const text = await response.text();
+                let data;
                 try {
-                    return JSON.parse(text);
+                    data = JSON.parse(text);
                 } catch (e) {
                     if (text.trimStart().startsWith('<') || text.includes('<br') || text.includes('<b>')) {
                         throw new Error(translations.serverError || 'We had an issue running the health checks - check the ajax response when error reporting is enabled for more details.');
                     }
                     throw new Error(translations.invalidResponse || 'Received an invalid response from the server.');
                 }
+
+                if (isSessionExpiredResponse(response, data)) {
+                    const sessionError = new Error(translations.sessionExpired || 'Your session has expired, so the health checks could not run. Reload the page to log in again.');
+                    sessionError.sessionExpired = true;
+                    throw sessionError;
+                }
+
+                return data;
+            }
+
+            /**
+             * Detect a response that means the user's session is no longer valid.
+             *
+             * Two cases:
+             * - Our AjaxController rejected the CSRF token (the session was restarted after the
+             *   page loaded). It flags this with data.sessionExpired.
+             * - The session ended completely, so Joomla treated the request as a guest and routed it
+             *   to com_login, which answers any non-HTML request with a bare 403 error object
+             *   ({"error":true,"code":403,...}) before our component runs. Anyone who could open
+             *   this report already passed the component's permission check, so this 403 means the
+             *   login is gone. Reloading shows the real state either way (login form or access error).
+             *
+             * Permission errors from our own controller come back in the JsonResponse shape
+             * ({"success":false,...}) and are not treated as an expired session.
+             */
+            function isSessionExpiredResponse(response, data) {
+                if (!data || typeof data !== 'object') {
+                    return false;
+                }
+
+                if (data.success === false && data.data && data.data.sessionExpired === true) {
+                    return true;
+                }
+
+                const isJoomlaErrorObject = data.error === true && !Object.prototype.hasOwnProperty.call(data, 'success');
+
+                return isJoomlaErrorObject && (response.status === 401 || response.status === 403 || Number(data.code) === 403);
+            }
+
+            /**
+             * Show the session-expired message in place of results, with a button that reloads the page.
+             */
+            function showSessionExpired(message) {
+                const errorEl = document.getElementById('health-check-error');
+                const retryBtn = document.getElementById('retry-health-check');
+
+                document.getElementById('health-check-loading').classList.add('d-none');
+                document.getElementById('health-check-results').classList.add('d-none');
+                document.getElementById('health-check-error-message').textContent = message;
+
+                if (retryBtn) {
+                    retryBtn.dataset.reload = '1';
+                    retryBtn.innerHTML = `<span class="fa fa-sync" aria-hidden="true"></span> ${escapeHtml(translations.reloadPage || 'Reload page')}`;
+                }
+
+                errorEl.classList.remove('d-none');
             }
 
             function saveFilters() {
@@ -181,6 +238,10 @@
                         (translations.lastChecked || 'Last checked: %s').replace('%s', new Date().toLocaleString());
 
                 } catch (error) {
+                    if (error.sessionExpired) {
+                        showSessionExpired(error.message);
+                        return;
+                    }
                     loadingEl.classList.add('d-none');
                     errorEl.classList.remove('d-none');
                     document.getElementById('health-check-error-message').textContent = error.message || (translations.networkError || 'A network error occurred. Please try again.');
@@ -214,6 +275,12 @@
                         updateSummaryCounts();
                     }
                 } catch (error) {
+                    if (error.sessionExpired) {
+                        // Bubble up so runHealthChecks() shows one reload prompt instead of
+                        // marking every check in the category as a warning.
+                        throw error;
+                    }
+
                     console.error(`Failed to run category ${categorySlug}:`, error);
 
                     // Mark all checks in this category as errored so they show in the UI
@@ -264,6 +331,10 @@
                         updateCheckRow(slug, healthCheckData.results[slug]);
                     }
                 } catch (error) {
+                    if (error.sessionExpired) {
+                        showSessionExpired(error.message);
+                        return;
+                    }
                     healthCheckData.results[slug] = {
                         slug: slug,
                         status: 'warning',
@@ -735,6 +806,10 @@
             const retryBtn = document.getElementById('retry-health-check');
             if (retryBtn) {
                 retryBtn.addEventListener('click', function() {
+                    if (retryBtn.dataset.reload === '1') {
+                        window.location.reload();
+                        return;
+                    }
                     runHealthChecks();
                 });
             }
@@ -769,7 +844,9 @@
                 checking: form.dataset.textChecking || 'Checking...',
                 viewDocs: form.dataset.textViewDocs || 'View Documentation',
                 explore: form.dataset.textExplore || 'Explore',
-                docs: form.dataset.textDocs || 'Docs'
+                docs: form.dataset.textDocs || 'Docs',
+                sessionExpired: form.dataset.textSessionExpired || 'Your session has expired, so the health checks could not run. Reload the page to log in again.',
+                reloadPage: form.dataset.textReloadPage || 'Reload page'
             }
         });
     });

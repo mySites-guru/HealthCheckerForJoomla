@@ -21,6 +21,7 @@ use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthCheckResult;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
 use MySitesGuru\HealthChecker\Component\Administrator\Controller\AjaxController;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AjaxController::class)]
@@ -150,6 +151,71 @@ class AjaxControllerTest extends TestCase
         ob_end_clean();
 
         $this->assertTrue($this->cmsApplication->isClosed());
+    }
+
+    // =========================================================================
+    // Session-expired response tests
+    // =========================================================================
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function ajaxTaskProvider(): array
+    {
+        return [
+            'metadata' => ['metadata'],
+            'category' => ['category'],
+            'check' => ['check'],
+            'stats' => ['stats'],
+            'clearCache' => ['clearCache'],
+            'run' => ['run'],
+        ];
+    }
+
+    #[DataProvider('ajaxTaskProvider')]
+    public function testInvalidTokenReturnsSessionExpiredResponse(string $task): void
+    {
+        Session::setTokenValid(false);
+        $this->setUpAuthorizedUser();
+
+        $response = $this->runTaskAndDecode($task);
+
+        $this->assertFalse($response['success']);
+        $this->assertSame('COM_HEALTHCHECKER_AJAX_SESSION_EXPIRED', $response['message']);
+        $this->assertSame([
+            'sessionExpired' => true,
+        ], $response['data']);
+    }
+
+    #[DataProvider('ajaxTaskProvider')]
+    public function testUnauthorizedUserStillGetsPermissionDeniedResponse(string $task): void
+    {
+        $this->cmsApplication->setIdentity(new User(1));
+
+        $response = $this->runTaskAndDecode($task);
+
+        $this->assertFalse($response['success']);
+        $this->assertSame('JERROR_ALERTNOAUTHOR', $response['message']);
+        $this->assertNull($response['data']);
+    }
+
+    /**
+     * Run an AjaxController task and decode its JSON output
+     *
+     * @return array<string, mixed>
+     */
+    private function runTaskAndDecode(string $task): array
+    {
+        ob_start();
+        $this->ajaxController->{$task}();
+        $output = (string) ob_get_clean();
+
+        $this->assertTrue($this->cmsApplication->isClosed());
+
+        $decoded = json_decode($output, true);
+        $this->assertIsArray($decoded);
+
+        return $decoded;
     }
 
     // =========================================================================

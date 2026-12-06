@@ -481,13 +481,29 @@ class Session
 
 namespace Joomla\CMS\Response;
 
+/**
+ * Mirrors the envelope of Joomla's real JsonResponse so tests can assert on it.
+ */
 class JsonResponse implements \Stringable
 {
-    public function __construct(mixed $data = null, ?string $message = null, bool $error = false) {}
+    public bool $success;
+
+    public ?string $message;
+
+    public mixed $messages = null;
+
+    public mixed $data;
+
+    public function __construct(mixed $data = null, ?string $message = null, bool $error = false)
+    {
+        $this->success = ! $error;
+        $this->message = $message;
+        $this->data = $data;
+    }
 
     public function __toString(): string
     {
-        return '';
+        return (string) json_encode($this);
     }
 }
 
