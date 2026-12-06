@@ -182,6 +182,7 @@ Checks for server configuration, PHP settings, and required extensions.
 | **EXIF Extension** | EXIF installed | EXIF missing (image metadata unavailable) | - |
 | **Failed Tasks** | No failed scheduled tasks | Some tasks failing | Critical tasks failing repeatedly |
 | **FileInfo Extension** | FileInfo installed | - | FileInfo missing |
+| **Filesystem - Local Folders** | All configured Media Manager folders exist and are writable | Folder not writable or outside open_basedir | Configured folder missing or not readable |
 | **GD or Imagick** | Image library installed | - | No image library available |
 | **Intl Extension** | Intl extension installed | Intl missing (i18n issues) | - |
 | **JSON Extension** | JSON installed | - | JSON extension missing |

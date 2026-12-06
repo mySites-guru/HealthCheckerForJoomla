@@ -6,7 +6,7 @@ description: "33 system and hosting health checks for Joomla: PHP version, memor
 
 System and hosting checks examine your PHP environment, server configuration, and hosting infrastructure. These form the foundation of a healthy Joomla site.
 
-**Total checks in this category: 34**
+**Total checks in this category: 35**
 
 ## PHP Configuration (8 checks)
 
@@ -169,7 +169,7 @@ Verifies MIME type detection.
 
 **Why it matters**: Helps prevent malicious file uploads by detecting true file types.
 
-## Server Environment (7 checks)
+## Server Environment (8 checks)
 
 ### Disk Space Available
 Monitors available disk space.
@@ -189,6 +189,17 @@ Verifies all core Joomla root-level directories exist. These are the directories
 **Why it matters**: After site migrations (e.g., Akeeba Backup restores), core directories like `/images` can be missing. This causes errors on Joomla's System Information page and can break media management, extension installation, and template rendering.
 
 **Directories checked**: `administrator/components`, `administrator/language`, `administrator/manifests`, `administrator/modules`, `administrator/templates`, `components`, `images`, `language`, `libraries`, `media`, `media/cache`, `modules`, `plugins`, `templates`
+
+### Filesystem - Local Folders
+Reads the folders configured in the **FileSystem - Local** plugin (the folders the Media Manager browses, `images` and `files` by default) and verifies each one exists and is readable and writable.
+
+- **Good**: Every configured folder exists and is readable and writable. Also reported when there is nothing to verify (plugin not installed, disabled, or no folders configured; the Media Manager Thumbnails check covers those).
+- **Warning**: A folder exists but is not writable, or cannot be verified because it is outside `open_basedir`
+- **Critical**: A configured folder does not exist or is not readable (lists which ones)
+
+**Why it matters**: The plugin does not check that its folders exist. After a migration or clean-up, a missing folder makes the Media Manager throw errors instead of listing media, and a non-writable folder makes uploads fail.
+
+**How to fix**: Create the missing folder (or fix its permissions), or remove it in System → Plugins → FileSystem - Local.
 
 ### Temp Directory Writable
 Checks if temporary directory is writable.
