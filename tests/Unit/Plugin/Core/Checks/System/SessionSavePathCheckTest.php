@@ -10,9 +10,12 @@ declare(strict_types=1);
 
 namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\System;
 
+use Joomla\CMS\Application\CMSApplication;
+use Joomla\CMS\Factory;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\System\SessionSavePathCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(SessionSavePathCheck::class)]
@@ -20,9 +23,28 @@ class SessionSavePathCheckTest extends TestCase
 {
     private SessionSavePathCheck $sessionSavePathCheck;
 
+    private CMSApplication $cmsApplication;
+
+    private string $originalSavePath;
+
+    private string $originalSaveHandler;
+
     protected function setUp(): void
     {
+        $this->originalSavePath = (string) session_save_path();
+        $this->originalSaveHandler = (string) ini_get('session.save_handler');
+
+        $this->cmsApplication = new CMSApplication();
+        Factory::setApplication($this->cmsApplication);
+
         $this->sessionSavePathCheck = new SessionSavePathCheck();
+    }
+
+    protected function tearDown(): void
+    {
+        session_save_path($this->originalSavePath);
+        @ini_set('session.save_handler', $this->originalSaveHandler);
+        Factory::setApplication(null);
     }
 
     public function testGetSlugReturnsCorrectValue(): void
@@ -43,113 +65,7 @@ class SessionSavePathCheckTest extends TestCase
     public function testGetTitleReturnsString(): void
     {
         $title = $this->sessionSavePathCheck->getTitle();
-
-        $this->assertIsString($title);
         $this->assertNotEmpty($title);
-    }
-
-    public function testRunReturnsHealthCheckResult(): void
-    {
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        $this->assertSame('system.session_save_path', $healthCheckResult->slug);
-        $this->assertSame('system', $healthCheckResult->category);
-        $this->assertSame('core', $healthCheckResult->provider);
-    }
-
-    public function testRunReturnsValidStatus(): void
-    {
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        // Can return Good or Critical (never Warning according to source)
-        $this->assertContains($healthCheckResult->healthStatus, [HealthStatus::Good, HealthStatus::Critical]);
-    }
-
-    public function testRunDescriptionContainsSessionInfo(): void
-    {
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        // Description should mention session save path key
-        $this->assertStringContainsString('SESSION_SAVE_PATH', $healthCheckResult->description);
-    }
-
-    public function testCurrentSessionSavePathIsDetectable(): void
-    {
-        $savePath = session_save_path();
-
-        // session_save_path() should return a string (may be empty)
-        $this->assertIsString($savePath);
-    }
-
-    public function testSystemTempDirectoryExists(): void
-    {
-        $tempDir = sys_get_temp_dir();
-
-        // System temp directory should exist and be a string
-        $this->assertIsString($tempDir);
-        $this->assertNotEmpty($tempDir);
-    }
-
-    public function testCheckWithValidSessionPath(): void
-    {
-        // In most test environments, the session save path should be valid
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        // If path is valid, should return Good
-        // If path is invalid, should return Critical
-        $this->assertContains($healthCheckResult->healthStatus, [HealthStatus::Good, HealthStatus::Critical]);
-    }
-
-    public function testGoodResultIncludesPathInfo(): void
-    {
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        if ($healthCheckResult->healthStatus === HealthStatus::Good) {
-            // Good result should mention the path is writable
-            $this->assertStringContainsString('SESSION_SAVE_PATH_GOOD', $healthCheckResult->description);
-        }
-    }
-
-    public function testCriticalResultExplainsIssue(): void
-    {
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        if ($healthCheckResult->healthStatus === HealthStatus::Critical) {
-            // Critical result should contain the language key for session save path critical
-            $this->assertTrue(str_contains($healthCheckResult->description, 'SESSION_SAVE_PATH_CRITICAL'));
-        } else {
-            // If not critical, should be Good (path is valid)
-            $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
-        }
-    }
-
-    public function testRunReturnsWarningWhenOpenBasedirRestricts(): void
-    {
-        // When open_basedir is active and the session path is outside it,
-        // the check should return Warning instead of Critical
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        // Can now return Good, Warning (open_basedir), or Critical
-        $this->assertContains(
-            $healthCheckResult->healthStatus,
-            [HealthStatus::Good, HealthStatus::Warning, HealthStatus::Critical],
-        );
-    }
-
-    public function testResultTitleIsNotEmpty(): void
-    {
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-
-        $this->assertNotEmpty($healthCheckResult->title);
-    }
-
-    public function testMultipleRunsReturnConsistentResults(): void
-    {
-        $healthCheckResult = $this->sessionSavePathCheck->run();
-        $result2 = $this->sessionSavePathCheck->run();
-
-        $this->assertSame($healthCheckResult->healthStatus, $result2->healthStatus);
-        $this->assertSame($healthCheckResult->description, $result2->description);
     }
 
     public function testResultHasCorrectStructure(): void
@@ -159,130 +75,170 @@ class SessionSavePathCheckTest extends TestCase
         $this->assertSame('system.session_save_path', $healthCheckResult->slug);
         $this->assertSame('system', $healthCheckResult->category);
         $this->assertSame('core', $healthCheckResult->provider);
-        $this->assertIsString($healthCheckResult->description);
+        $this->assertNotEmpty($healthCheckResult->title);
         $this->assertInstanceOf(HealthStatus::class, $healthCheckResult->healthStatus);
     }
 
-    public function testFallbackToSysTempDirWhenEmpty(): void
+    // --- files handler: the filesystem validation still applies ---------------
+
+    public function testFilesHandlerWithWritableDirectoryReturnsGood(): void
     {
-        // When session_save_path returns empty, the check should use sys_get_temp_dir()
-        $tempDir = sys_get_temp_dir();
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        session_save_path(sys_get_temp_dir());
 
-        // The temp dir should exist and be writable in test environment
-        $this->assertTrue(is_dir($tempDir), 'System temp directory should exist');
-        $this->assertTrue(is_writable($tempDir), 'System temp directory should be writable');
-    }
-
-    public function testSavePathFallbackValues(): void
-    {
-        // Test that the fallback values ('', '0', false) are handled
-        $fallbackValues = ['', '0', false];
-
-        foreach ($fallbackValues as $fallbackValue) {
-            // These should all trigger fallback to sys_get_temp_dir()
-            $this->assertTrue(in_array($fallbackValue, ['', '0', false], true), 'Value should be in fallback list');
-        }
-    }
-
-    public function testGoodResultIncludesActualPath(): void
-    {
         $healthCheckResult = $this->sessionSavePathCheck->run();
 
-        if ($healthCheckResult->healthStatus === HealthStatus::Good) {
-            // Good result should contain the language key
-            $this->assertStringContainsString('SESSION_SAVE_PATH_GOOD', $healthCheckResult->description);
-        }
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('SESSION_SAVE_PATH_GOOD', $healthCheckResult->description);
+        $this->assertStringNotContainsString('NON_FILE', $healthCheckResult->description);
     }
 
-    public function testIsDirAndIsWritableChecks(): void
+    public function testDefaultJoomlaHandlerIsTreatedAsFilesystem(): void
     {
-        // Verify the functions used by the check work as expected
-        $tempDir = sys_get_temp_dir();
+        // No session_handler configured: Joomla's default is 'filesystem'
+        $missingPath = sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'hc-missing-' . uniqid();
+        session_save_path($missingPath);
 
-        $this->assertTrue(is_dir($tempDir));
-        $this->assertTrue(is_writable($tempDir));
-    }
-
-    public function testCriticalWhenDirectoryNotExist(): void
-    {
-        // We can't easily test this without mocking, but we can verify
-        // that is_dir returns false for non-existent paths
-        $nonExistentPath = '/this/path/does/not/exist/at/all/' . uniqid();
-
-        $this->assertFalse(is_dir($nonExistentPath));
-    }
-
-    public function testSlugFormat(): void
-    {
-        $slug = $this->sessionSavePathCheck->getSlug();
-
-        // Slug should be lowercase with dot separator
-        $this->assertMatchesRegularExpression('/^[a-z]+\.[a-z_]+$/', $slug);
-    }
-
-    public function testCategoryIsValid(): void
-    {
-        $category = $this->sessionSavePathCheck->getCategory();
-
-        // Should be a valid category
-        $validCategories = ['system', 'database', 'security', 'users', 'extensions', 'performance', 'seo', 'content'];
-        $this->assertContains($category, $validCategories);
-    }
-
-    public function testSessionSavePathFunction(): void
-    {
-        // Test session_save_path returns a string
-        $path = session_save_path();
-
-        $this->assertIsString($path);
-    }
-
-    public function testFallbackLogicWithEmptyPath(): void
-    {
-        // Document the fallback logic - when session_save_path is empty,
-        // the check uses sys_get_temp_dir()
-        $savePath = session_save_path();
-
-        if ($savePath === '' || $savePath === '0') {
-            // Should fall back to sys_get_temp_dir()
-            $fallback = sys_get_temp_dir();
-            $this->assertTrue(is_dir($fallback));
-            $this->assertTrue(is_writable($fallback));
-        } else {
-            // Session save path is set, verify it's usable
-            $this->assertNotEmpty($savePath);
-        }
-    }
-
-    public function testCriticalMessageContainsPathInfo(): void
-    {
         $healthCheckResult = $this->sessionSavePathCheck->run();
 
-        if ($healthCheckResult->healthStatus === HealthStatus::Critical) {
-            // Critical message should contain the language key
-            $this->assertTrue(str_contains($healthCheckResult->description, 'SESSION_SAVE_PATH_CRITICAL'));
-        } else {
-            // Not critical means path is valid
-            $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
-        }
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
     }
 
-    public function testGoodMessageConfirmsWritability(): void
+    public function testFilesHandlerWithMissingDirectoryReturnsCritical(): void
     {
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        $missingPath = sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'hc-missing-' . uniqid();
+        session_save_path($missingPath);
+
         $healthCheckResult = $this->sessionSavePathCheck->run();
 
-        if ($healthCheckResult->healthStatus === HealthStatus::Good) {
-            // Good message should confirm the path is writable
-            $this->assertStringContainsString('SESSION_SAVE_PATH_GOOD', $healthCheckResult->description);
-        }
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('SESSION_SAVE_PATH_CRITICAL', $healthCheckResult->description);
     }
 
-    public function testSysTempDirIsWritable(): void
+    public function testFilesHandlerWithDsnSavePathStillReturnsCritical(): void
     {
-        // System temp directory should always be writable
-        $tempDir = sys_get_temp_dir();
+        // A DSN with the files handler is a genuine misconfiguration and must still fail
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        session_save_path('tcp://127.0.0.1:6380');
 
-        $this->assertTrue(is_writable($tempDir));
-        $this->assertTrue(is_dir($tempDir));
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('SESSION_SAVE_PATH_CRITICAL', $healthCheckResult->description);
+    }
+
+    public function testJoomlaFilesystemPathTakesPrecedenceOverPhpSavePath(): void
+    {
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        $this->cmsApplication->set('session_filesystem_path', sys_get_temp_dir());
+        session_save_path(sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'hc-missing-' . uniqid());
+
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testMissingJoomlaFilesystemPathReturnsCritical(): void
+    {
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        $missingPath = sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'hc-missing-' . uniqid();
+        $this->cmsApplication->set('session_filesystem_path', $missingPath);
+        session_save_path(sys_get_temp_dir());
+
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
+    }
+
+    public function testDepthPrefixedSavePathIsValidatedAsDirectory(): void
+    {
+        // PHP allows "N;/path" and "N;MODE;/path" for the files handler; without
+        // stripping the prefix, "2;/tmp" is not a directory and the check would fail
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        session_save_path('2;' . sys_get_temp_dir());
+
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testEmptySavePathFallsBackToSystemTempDirectory(): void
+    {
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        session_save_path('');
+
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    // --- non-file handlers: no directory to validate ---------------------------
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function nonFileJoomlaHandlerProvider(): array
+    {
+        return [
+            'redis' => ['redis'],
+            'memcached' => ['memcached'],
+            'database' => ['database'],
+            'apcu' => ['apcu'],
+        ];
+    }
+
+    #[DataProvider('nonFileJoomlaHandlerProvider')]
+    public function testNonFileJoomlaHandlerWithDsnSavePathReturnsGood(string $handler): void
+    {
+        // The issue 134 scenario: Joomla on Redis, php.ini save_path is a DSN
+        $this->cmsApplication->set('session_handler', $handler);
+        session_save_path('tcp://127.0.0.1:6380');
+
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString(
+            'SESSION_SAVE_PATH_GOOD_NON_FILE_HANDLER',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testNonFilePhpSaveHandlerReturnsGood(): void
+    {
+        // PHP only accepts a save handler whose extension is loaded
+        $handler = null;
+
+        foreach (['redis', 'memcached', 'memcache'] as $candidate) {
+            if (@ini_set('session.save_handler', $candidate) !== false) {
+                $handler = $candidate;
+
+                break;
+            }
+        }
+
+        if ($handler === null) {
+            $this->markTestSkipped('No non-file PHP session save handler extension is loaded.');
+        }
+
+        $this->cmsApplication->set('session_handler', 'filesystem');
+        session_save_path('tcp://127.0.0.1:6380');
+
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString(
+            'SESSION_SAVE_PATH_GOOD_NON_FILE_PHP_HANDLER',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testMultipleRunsReturnConsistentResults(): void
+    {
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+        $result2 = $this->sessionSavePathCheck->run();
+
+        $this->assertSame($healthCheckResult->healthStatus, $result2->healthStatus);
+        $this->assertSame($healthCheckResult->description, $result2->description);
     }
 }
