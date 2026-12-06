@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\Security;
 
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\Security\HtaccessProtectionCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,8 @@ class HtaccessProtectionCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->htaccessProtectionCheck = new HtaccessProtectionCheck();
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'));
+
         $this->htaccessPath = JPATH_ROOT . '/.htaccess';
 
         // Ensure JPATH_ROOT exists
@@ -36,6 +39,10 @@ class HtaccessProtectionCheckTest extends TestCase
         if (file_exists($this->htaccessPath)) {
             unlink($this->htaccessPath);
         }
+
+        if (file_exists($this->webConfigPath())) {
+            unlink($this->webConfigPath());
+        }
     }
 
     protected function tearDown(): void
@@ -45,6 +52,10 @@ class HtaccessProtectionCheckTest extends TestCase
             // Ensure file is writable for cleanup
             chmod($this->htaccessPath, 0644);
             unlink($this->htaccessPath);
+        }
+
+        if (file_exists($this->webConfigPath())) {
+            unlink($this->webConfigPath());
         }
     }
 
@@ -335,5 +346,136 @@ HTACCESS;
 
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
         $this->assertStringContainsString('HTACCESS_PROTECTION_GOOD', $healthCheckResult->description);
+    }
+
+    public function testIisIgnoresHtaccessAndWarnsWhenWebConfigMissing(): void
+    {
+        // A present .htaccess must not count as protection on IIS
+        file_put_contents($this->htaccessPath, "RewriteEngine On\n");
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS', $healthCheckResult->description);
+    }
+
+    public function testIisWarnsWhenWebConfigEmpty(): void
+    {
+        file_put_contents($this->webConfigPath(), '');
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('HTACCESS_PROTECTION_WARNING_IIS_2', $healthCheckResult->description);
+    }
+
+    public function testIisWarnsWhenWebConfigHasNoRewriteRules(): void
+    {
+        file_put_contents($this->webConfigPath(), <<<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+    <system.webServer>
+        <!-- <rewrite><rules><rule name="Joomla! Rule 1"></rule></rules></rewrite> -->
+        <defaultDocument><files><add value="index.php" /></files></defaultDocument>
+    </system.webServer>
+</configuration>
+XML);
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('HTACCESS_PROTECTION_WARNING_IIS_3', $healthCheckResult->description);
+    }
+
+    public function testIisGoodWithRecommendationWhenRewriteRulesButNoRequestFiltering(): void
+    {
+        file_put_contents($this->webConfigPath(), $this->joomlaWebConfig(''));
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('HTACCESS_PROTECTION_GOOD_IIS_2', $healthCheckResult->description);
+    }
+
+    public function testIisGoodWhenRewriteRulesAndHiddenSegments(): void
+    {
+        $requestFiltering = <<<'XML'
+        <security>
+            <requestFiltering>
+                <hiddenSegments>
+                    <add segment="logs" />
+                    <add segment="tmp" />
+                </hiddenSegments>
+            </requestFiltering>
+        </security>
+XML;
+        file_put_contents($this->webConfigPath(), $this->joomlaWebConfig($requestFiltering));
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS', $healthCheckResult->description);
+    }
+
+    public function testApacheIgnoresWebConfig(): void
+    {
+        // Linux/Apache environment from setUp: web.config alone is not protection
+        file_put_contents($this->webConfigPath(), $this->joomlaWebConfig(''));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING', $healthCheckResult->description);
+    }
+
+    public function testNginxReportsNotApplicable(): void
+    {
+        file_put_contents($this->htaccessPath, "RewriteEngine On\n");
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Linux', 'nginx/1.25.3', 'fpm-fcgi'));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('HTACCESS_PROTECTION_GOOD_NO_HTACCESS', $healthCheckResult->description);
+    }
+
+    public function testUnknownServerKeepsHtaccessBehaviour(): void
+    {
+        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Linux', '', 'cli'));
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING', $healthCheckResult->description);
+    }
+
+    private function webConfigPath(): string
+    {
+        return JPATH_ROOT . '/web.config';
+    }
+
+    private function joomlaWebConfig(string $extra): string
+    {
+        return <<<XML
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+    <system.webServer>
+        <rewrite>
+            <rules>
+                <rule name="Joomla! Rule 1" stopProcessing="true">
+                    <match url="^(.*)$" ignoreCase="false" />
+                    <action type="CustomResponse" url="index.php" statusCode="403" />
+                </rule>
+            </rules>
+        </rewrite>
+{$extra}
+    </system.webServer>
+</configuration>
+XML;
     }
 }

@@ -29,6 +29,9 @@ declare(strict_types=1);
  *
  * WARNING: For sendmail configuration, the sendmail binary path may not be executable.
  * Verify the path in Global Configuration and ensure proper permissions.
+ * On Windows, also returned when PHP mail() is used: Windows has no local sendmail,
+ * so mail() relays through the SMTP host and port set in php.ini (localhost:25 by
+ * default), which usually is not configured. Switching Joomla to SMTP is advised.
  *
  * CRITICAL: Joomla is configured to use PHP mail() but the function is either not
  * available or has been disabled in php.ini. Email sending will fail completely
@@ -98,6 +101,21 @@ final class MailFunctionCheck extends AbstractHealthCheck
             // Check if mail() is disabled in php.ini disable_functions directive
             if (ini_get('disable_functions') && str_contains(ini_get('disable_functions'), 'mail')) {
                 return $this->critical(Text::_('COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_CRITICAL_2'));
+            }
+
+            // Windows has no local sendmail: mail() relays through the php.ini SMTP host,
+            // which defaults to localhost:25 and usually has nothing listening.
+            if ($this->getServerEnvironment()->isWindows()) {
+                $smtpHost = (string) ini_get('SMTP');
+                $smtpPort = (string) ini_get('smtp_port');
+
+                return $this->warning(
+                    Text::sprintf(
+                        'COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_WARNING_WINDOWS',
+                        $smtpHost !== '' ? $smtpHost : 'localhost',
+                        $smtpPort !== '' ? $smtpPort : '25',
+                    ),
+                );
             }
 
             return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_GOOD'));

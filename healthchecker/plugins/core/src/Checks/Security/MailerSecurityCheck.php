@@ -28,6 +28,9 @@ declare(strict_types=1);
  * WARNING: SMTP is configured without encryption. Email credentials and content
  *          are transmitted in plain text. Configure TLS or SSL encryption for
  *          your SMTP server in Global Configuration.
+ *          Also returned on Windows when PHP mail() is used: Windows has no local
+ *          sendmail, so mail() talks directly to the SMTP host set in php.ini,
+ *          without authentication or encryption.
  *
  * CRITICAL: Not applicable for this check.
  */
@@ -107,6 +110,12 @@ final class MailerSecurityCheck extends AbstractHealthCheck
 
         // PHP mail() function is acceptable (security handled by server)
         if ($mailer === 'mail') {
+            // On Windows there is no local MTA: mail() connects straight to the php.ini
+            // SMTP host with no authentication or TLS support.
+            if ($this->getServerEnvironment()->isWindows()) {
+                return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_MAILER_SECURITY_WARNING_WINDOWS'));
+            }
+
             return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_MAILER_SECURITY_GOOD_2'));
         }
 

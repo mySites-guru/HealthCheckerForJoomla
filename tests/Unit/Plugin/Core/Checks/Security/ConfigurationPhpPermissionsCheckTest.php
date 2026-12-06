@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\Security;
 
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\Security\ConfigurationPhpPermissionsCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,7 @@ class ConfigurationPhpPermissionsCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->configurationPhpPermissionsCheck = new ConfigurationPhpPermissionsCheck();
+        $this->configurationPhpPermissionsCheck->setServerEnvironment(new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'));
 
         // Ensure JPATH_ROOT exists for testing
         if (! is_dir(JPATH_ROOT)) {
@@ -255,5 +257,31 @@ class ConfigurationPhpPermissionsCheckTest extends TestCase
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
         $this->assertStringContainsString('CONFIGURATION_PHP_PERMISSIONS_WARNING', $healthCheckResult->description);
+    }
+
+    public function testWindowsSkipsPosixPermissionBits(): void
+    {
+        $configPath = JPATH_ROOT . '/configuration.php';
+        file_put_contents($configPath, '<?php // test config');
+        // 0444 is what a read-only file reports on NTFS; it must not trigger a warning
+        chmod($configPath, 0444);
+        $this->configurationPhpPermissionsCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+
+        $healthCheckResult = $this->configurationPhpPermissionsCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_CONFIGURATION_PHP_PERMISSIONS_GOOD_WINDOWS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testWindowsStillReportsMissingConfigFile(): void
+    {
+        $this->configurationPhpPermissionsCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+
+        $healthCheckResult = $this->configurationPhpPermissionsCheck->run();
+
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
     }
 }
