@@ -95,7 +95,7 @@ final class SiteRootPathCheck extends AbstractHealthCheck
     {
         $configurationPath = \defined('JPATH_CONFIGURATION') ? (string) JPATH_CONFIGURATION : null;
 
-        return $this->evaluateRootPath((string) JPATH_ROOT, $configurationPath);
+        return $this->evaluateRootPath(JPATH_ROOT, $configurationPath);
     }
 
     /**

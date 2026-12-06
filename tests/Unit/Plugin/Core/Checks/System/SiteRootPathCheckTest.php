@@ -182,7 +182,7 @@ class SiteRootPathCheckTest extends TestCase
 
     public function testValidJoomlaRootWithoutConfigurationConstantIsGood(): void
     {
-        $healthCheckResult = $this->evaluate($this->siteRoot, null);
+        $healthCheckResult = $this->evaluate($this->siteRoot);
 
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
     }
