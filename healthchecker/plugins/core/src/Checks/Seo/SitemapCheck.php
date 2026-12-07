@@ -12,8 +12,9 @@ declare(strict_types=1);
  * XML Sitemap Health Check
  *
  * This check discovers the site's XML sitemaps the same way search engines do:
- * by reading the "Sitemap:" directives in robots.txt. Every declared sitemap is
- * fetched and validated. Only when robots.txt declares no sitemap at all does the
+ * by reading the "Sitemap:" directives in robots.txt. The first five declared
+ * sitemaps are validated (a sitemap on this site is read from disk when it is a
+ * physical XML file, otherwise fetched). Only when robots.txt declares no sitemap at all does the
  * check fall back to looking for a sitemap at common locations (/sitemap.xml on
  * disk, then /sitemap.xml, /xml-sitemap and /xml-sitemap.xml over HTTP).
  *
@@ -64,6 +65,10 @@ final class SitemapCheck extends AbstractHealthCheck
      * @var list<string>
      */
     private const FALLBACK_SITEMAP_PATHS = ['sitemap.xml', 'xml-sitemap', 'xml-sitemap.xml'];
+
+    private const MAX_DECLARED_SITEMAPS = 5;
+
+    private const MAX_PARSE_BYTES = 10 * 1024 * 1024;
 
     private const PROBLEM_EMPTY = 'empty';
 
@@ -148,14 +153,17 @@ final class SitemapCheck extends AbstractHealthCheck
      *
      * The directive name is case-insensitive, may appear anywhere in the file
      * (it is not tied to a User-agent group) and may be repeated. Comments are
-     * ignored, duplicates are removed and relative URLs are resolved against the
-     * site root.
+     * ignored, duplicates are removed and a leading UTF-8 BOM is stripped. Values are
+     * returned as written; the protocol requires a full URL and non-http(s) values
+     * are reported as broken by the caller.
      *
-     * @return list<string> The declared sitemap URLs in the order they appear
+     * @return list<string> The declared sitemap values in the order they appear
      */
     private function parseSitemapDirectives(string $robotsContent): array
     {
         $urls = [];
+
+        $robotsContent = preg_replace('/^\xEF\xBB\xBF/', '', $robotsContent) ?? $robotsContent;
 
         foreach (preg_split('/\R/', $robotsContent) ?: [] as $line) {
             $line = trim(explode('#', $line, 2)[0]);
@@ -164,20 +172,14 @@ final class SitemapCheck extends AbstractHealthCheck
                 continue;
             }
 
-            $url = $matches[1];
-
-            if (preg_match('#^https?://#i', $url) !== 1) {
-                $url = rtrim(Uri::root(), '/') . '/' . ltrim($url, '/');
-            }
-
-            $urls[$url] = true;
+            $urls[$matches[1]] = true;
         }
 
         return array_keys($urls);
     }
 
     /**
-     * Fetch and validate every sitemap declared in robots.txt.
+     * Validate the first few sitemaps declared in robots.txt.
      *
      * @param list<string> $declaredSitemaps
      */
@@ -185,9 +187,15 @@ final class SitemapCheck extends AbstractHealthCheck
     {
         $validSitemaps = [];
         $brokenSitemaps = [];
+        $unchecked = max(0, \count($declaredSitemaps) - self::MAX_DECLARED_SITEMAPS);
+        $note = $unchecked > 0
+            ? ' ' . Text::sprintf('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_NOTE_LIMITED', $unchecked)
+            : '';
 
-        foreach ($declaredSitemaps as $declaredSitemap) {
-            $problem = $this->fetchAndValidate($declaredSitemap);
+        foreach (\array_slice($declaredSitemaps, 0, self::MAX_DECLARED_SITEMAPS) as $declaredSitemap) {
+            $problem = preg_match('#^https?://#i', $declaredSitemap) === 1
+                ? $this->fetchAndValidate($declaredSitemap)
+                : Text::_('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_PROBLEM_NOT_FULL_URL');
 
             if ($problem === null) {
                 $validSitemaps[] = $declaredSitemap;
@@ -198,14 +206,15 @@ final class SitemapCheck extends AbstractHealthCheck
 
         if ($validSitemaps === []) {
             return $this->warning(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS', $this->toList($brokenSitemaps)),
+                Text::sprintf('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS', $this->toList($brokenSitemaps))
+                . $note,
             );
         }
 
         $validList = $this->toList(array_map(htmlspecialchars(...), $validSitemaps));
 
         if ($brokenSitemaps === []) {
-            return $this->good(Text::sprintf('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $validList));
+            return $this->good(Text::sprintf('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $validList) . $note);
         }
 
         return $this->warning(
@@ -213,19 +222,28 @@ final class SitemapCheck extends AbstractHealthCheck
                 'COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS_PARTIAL',
                 $validList,
                 $this->toList($brokenSitemaps),
-            ),
+            ) . $note,
         );
     }
 
     /**
-     * Fetch a declared sitemap URL and validate its content.
+     * Validate a declared sitemap URL.
      *
-     * Joomla's HTTP client follows redirects automatically.
+     * A URL on this site that maps to a physical XML file is read from disk, so
+     * hosts that block loopback requests, basic-auth sites and WAFs do not cause
+     * false warnings. Anything else is fetched; Joomla's HTTP client follows
+     * redirects automatically.
      *
      * @return string|null A translated description of the problem, or null if the sitemap is valid
      */
     private function fetchAndValidate(string $url): ?string
     {
+        $localContent = $this->readLocalSitemap($url);
+
+        if ($localContent !== null) {
+            return $this->describeProblem($this->findSitemapProblem($localContent));
+        }
+
         try {
             $response = $this->getHttpClient()
                 ->get($url, [], self::HTTP_TIMEOUT_SECONDS);
@@ -237,12 +255,57 @@ final class SitemapCheck extends AbstractHealthCheck
             return Text::sprintf('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_PROBLEM_HTTP', $response->code);
         }
 
-        return match ($this->findSitemapProblem($response->body)) {
+        return $this->describeProblem($this->findSitemapProblem($response->body));
+    }
+
+    private function describeProblem(?string $problem): ?string
+    {
+        return match ($problem) {
             self::PROBLEM_EMPTY => Text::_('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_PROBLEM_EMPTY'),
             self::PROBLEM_INVALID_XML => Text::_('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_PROBLEM_INVALID_XML'),
             self::PROBLEM_NOT_SITEMAP => Text::_('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_PROBLEM_NOT_SITEMAP'),
             default => null,
         };
+    }
+
+    /**
+     * Read a same-site sitemap URL from disk when it maps to a physical XML file.
+     *
+     * Only .xml and .xml.gz files are read, so URLs such as index.php?option=...
+     * are still fetched. Paths containing ".." are rejected and the resolved
+     * path must stay inside JPATH_ROOT.
+     *
+     * @return string|null The file content, or null when the URL is not served from a physical sitemap file
+     */
+    private function readLocalSitemap(string $url): ?string
+    {
+        $root = Uri::root();
+
+        if ($root === '' || stripos($url, $root) !== 0) {
+            return null;
+        }
+
+        $relative = explode('#', explode('?', substr($url, \strlen($root)), 2)[0], 2)[0];
+        $relative = ltrim(rawurldecode($relative), '/');
+
+        if ($relative === '' || str_contains($relative, '..') || preg_match('/\.xml(\.gz)?$/i', $relative) !== 1) {
+            return null;
+        }
+
+        $realFile = realpath(JPATH_ROOT . '/' . $relative);
+        $realRoot = realpath(JPATH_ROOT);
+
+        if ($realFile === false || $realRoot === false || ! is_file($realFile)) {
+            return null;
+        }
+
+        if (! str_starts_with($realFile, rtrim($realRoot, '/\\') . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        $content = @file_get_contents($realFile, false, null, 0, self::MAX_PARSE_BYTES + 1);
+
+        return $content === false ? null : $content;
     }
 
     /**
@@ -297,8 +360,33 @@ final class SitemapCheck extends AbstractHealthCheck
             return self::PROBLEM_EMPTY;
         }
 
+        if (str_starts_with($content, "\x1f\x8b")) {
+            $decoded = \function_exists('gzdecode')
+                ? @gzdecode($content, self::MAX_PARSE_BYTES + 1)
+                : false;
+
+            if ($decoded === false) {
+                return self::PROBLEM_INVALID_XML;
+            }
+
+            $content = $decoded;
+
+            if (trim($content) === '') {
+                return self::PROBLEM_EMPTY;
+            }
+        }
+
+        if (\strlen($content) > self::MAX_PARSE_BYTES) {
+            // Too large to parse cheaply: only check for a sitemap root element near the start.
+            $head = substr($content, 0, 4096);
+
+            return stripos($head, '<urlset') !== false || stripos($head, '<sitemapindex') !== false
+                ? null
+                : self::PROBLEM_NOT_SITEMAP;
+        }
+
         $previous = libxml_use_internal_errors(true);
-        $xml = simplexml_load_string($content);
+        $xml = simplexml_load_string($content, 'SimpleXMLElement', LIBXML_NONET);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
