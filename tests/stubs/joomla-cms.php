@@ -937,9 +937,24 @@ class Uri
         self::$mockSsl = false;
     }
 
+    private static string $mockRootPath = '';
+
+    /**
+     * Set the base path returned by root(true), e.g. '/mysite' for a subdirectory install.
+     */
+    public static function setMockRootPath(string $path): void
+    {
+        self::$mockRootPath = $path;
+    }
+
+    public static function resetMockRootPath(): void
+    {
+        self::$mockRootPath = '';
+    }
+
     public static function root(bool $pathonly = false, int $path = 0): string
     {
-        return '';
+        return $pathonly ? self::$mockRootPath : '';
     }
 
     public static function getInstance(string $uri = 'SERVER'): static
