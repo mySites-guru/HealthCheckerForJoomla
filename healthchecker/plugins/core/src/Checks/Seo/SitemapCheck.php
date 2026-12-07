@@ -27,15 +27,14 @@ declare(strict_types=1);
  *
  * RESULT MEANINGS:
  *
- * GOOD: robots.txt declares at least one sitemap that is reachable and contains
- * valid XML with a urlset or sitemapindex root. If some declared sitemaps are
- * broken while at least one is valid, the result is still GOOD, but the broken
- * URLs are listed so they can be fixed or removed.
+ * GOOD: every sitemap declared in robots.txt is reachable and contains valid
+ * XML with a urlset or sitemapindex root.
  * Also GOOD when robots.txt declares no sitemap but a valid sitemap is found at
  * a common location; the message then recommends adding a "Sitemap:" line.
  *
- * WARNING: robots.txt declares one or more sitemaps but none of them is
- * reachable and valid (the common locations are not used to hide this), or
+ * WARNING: at least one sitemap declared in robots.txt is unreachable or
+ * invalid; the broken URLs are listed with the reason, together with any valid
+ * ones (the common locations are not used to hide this), or
  * robots.txt declares no sitemap (or does not exist) and no valid sitemap was
  * found at any common location.
  *
@@ -209,9 +208,9 @@ final class SitemapCheck extends AbstractHealthCheck
             return $this->good(Text::sprintf('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $validList));
         }
 
-        return $this->good(
+        return $this->warning(
             Text::sprintf(
-                'COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS_PARTIAL',
+                'COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS_PARTIAL',
                 $validList,
                 $this->toList($brokenSitemaps),
             ),

@@ -583,7 +583,7 @@ SITEMAP;
         $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
     }
 
-    public function testRunReturnsGoodWithBrokenListWhenOnlySomeDeclaredSitemapsAreValid(): void
+    public function testRunReturnsWarningWhenOnlySomeDeclaredSitemapsAreValid(): void
     {
         file_put_contents(
             $this->robotsPath,
@@ -601,8 +601,8 @@ SITEMAP;
 
         $healthCheckResult = $this->sitemapCheck->run();
 
-        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
-        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS_PARTIAL', $healthCheckResult->description);
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS_PARTIAL', $healthCheckResult->description);
     }
 
     public function testRunReturnsWarningWhenDeclaredSitemapIsBrokenEvenIfSitemapXmlExists(): void
