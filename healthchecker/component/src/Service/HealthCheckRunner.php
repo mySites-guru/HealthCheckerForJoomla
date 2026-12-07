@@ -727,7 +727,7 @@ final class HealthCheckRunner
                 fn(HealthCheckResult $healthCheckResult): array => $healthCheckResult->toArray(),
                 $this->results,
             ),
-            'lastRun' => $this->getLastRun()?->format('c'),
+            'lastRun' => $this->dateTimeImmutable?->format('c'),
         ];
         // Security: Use JSON instead of serialize to prevent object injection attacks
         $cache->store(json_encode($data), $cacheId);
@@ -766,7 +766,7 @@ final class HealthCheckRunner
             'warning' => $this->getWarningCount(),
             'good' => $this->getGoodCount(),
             'total' => $this->getTotalCount(),
-            'lastRun' => $this->getLastRun()?->format('c'),
+            'lastRun' => $this->dateTimeImmutable?->format('c'),
         ];
     }
 
