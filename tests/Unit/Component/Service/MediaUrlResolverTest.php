@@ -49,9 +49,17 @@ final class MediaUrlResolverTest extends TestCase
             'dot-slash relative' => ['./media/plg_x/logo.png', '/mysite', '/mysite/media/plg_x/logo.png'],
             'base path with trailing slash' => ['media/plg_x/logo.png', '/mysite/', '/mysite/media/plg_x/logo.png'],
             'nested subdirectory' => ['/media/plg_x/logo.png', '/a/b', '/a/b/media/plg_x/logo.png'],
-            'already prefixed with base path' => ['/mysite/media/plg_x/logo.png', '/mysite', '/mysite/media/plg_x/logo.png'],
+            'already prefixed with base path' => [
+                '/mysite/media/plg_x/logo.png',
+                '/mysite',
+                '/mysite/media/plg_x/logo.png',
+            ],
             'similar prefix is not the base path' => ['/mysite2/logo.png', '/mysite', '/mysite/mysite2/logo.png'],
-            'https URL unchanged' => ['https://cdn.example.com/logo.png', '/mysite', 'https://cdn.example.com/logo.png'],
+            'https URL unchanged' => [
+                'https://cdn.example.com/logo.png',
+                '/mysite',
+                'https://cdn.example.com/logo.png',
+            ],
             'http URL unchanged' => ['http://example.com/logo.png', '/mysite', 'http://example.com/logo.png'],
             'protocol-relative unchanged' => ['//cdn.example.com/logo.png', '/mysite', '//cdn.example.com/logo.png'],
             'data URI unchanged' => ['data:image/png;base64,AAAA', '/mysite', 'data:image/png;base64,AAAA'],
@@ -83,7 +91,10 @@ final class MediaUrlResolverTest extends TestCase
             logoUrl: '/media/plg_healthchecker_mysitesguru/logo.png',
         );
 
-        $this->assertSame('/mysite/media/plg_healthchecker_mysitesguru/logo.png', $providerMetadata->toArray()['logoUrl']);
+        $this->assertSame(
+            '/mysite/media/plg_healthchecker_mysitesguru/logo.png',
+            $providerMetadata->toArray()['logoUrl'],
+        );
         // The raw property keeps what the plugin registered
         $this->assertSame('/media/plg_healthchecker_mysitesguru/logo.png', $providerMetadata->logoUrl);
     }
