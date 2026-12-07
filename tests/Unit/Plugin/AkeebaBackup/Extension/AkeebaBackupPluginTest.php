@@ -14,12 +14,14 @@ use Joomla\Database\DatabaseInterface;
 use Joomla\Database\QueryInterface;
 use MySitesGuru\HealthChecker\Component\Administrator\Category\HealthCategory;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthCheckInterface;
+use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthCheckResult;
 use MySitesGuru\HealthChecker\Component\Administrator\Event\CollectCategoriesEvent;
 use MySitesGuru\HealthChecker\Component\Administrator\Event\CollectChecksEvent;
 use MySitesGuru\HealthChecker\Component\Administrator\Event\CollectProvidersEvent;
 use MySitesGuru\HealthChecker\Component\Administrator\Provider\ProviderMetadata;
 use MySitesGuru\HealthChecker\Plugin\AkeebaBackup\Extension\AkeebaBackupPlugin;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AkeebaBackupPlugin::class)]
@@ -249,6 +251,101 @@ class AkeebaBackupPluginTest extends TestCase
         $this->assertCount(10, $checks);
     }
 
+    public function testFilesExistCheckReturnsGoodWhenNoBackupsAreMissingFiles(): void
+    {
+        $healthCheckResult = $this->runFilesExistCheck([]);
+
+        $this->assertSame('good', $healthCheckResult->healthStatus->value);
+        $this->assertSame(
+            'PLG_HEALTHCHECKER_AKEEBABACKUP_CHECK_AKEEBA_BACKUP_FILES_EXIST_GOOD',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testFilesExistCheckReturnsGoodWhenMissingFilesAreStoredRemotely(): void
+    {
+        $healthCheckResult = $this->runFilesExistCheck([
+            's3://my-bucket/backups/site-20261201.jpa',
+            'dropbox2:///backups/site-20261202.jpa',
+            '  ftp://example.com/site-20261203.jpa  ',
+        ]);
+
+        $this->assertSame('good', $healthCheckResult->healthStatus->value);
+        $this->assertSame(
+            'PLG_HEALTHCHECKER_AKEEBABACKUP_CHECK_AKEEBA_BACKUP_FILES_EXIST_GOOD_REMOTE',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testFilesExistCheckReturnsWarningWhenMissingFilesHaveNoRemoteCopy(): void
+    {
+        $healthCheckResult = $this->runFilesExistCheck([null, '']);
+
+        $this->assertSame('warning', $healthCheckResult->healthStatus->value);
+        $this->assertSame(
+            'PLG_HEALTHCHECKER_AKEEBABACKUP_CHECK_AKEEBA_BACKUP_FILES_EXIST_WARNING',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testFilesExistCheckWarnsWhenRemoteAndMissingBackupsAreMixed(): void
+    {
+        $healthCheckResult = $this->runFilesExistCheck(['s3://my-bucket/backups/site.jpa', null]);
+
+        $this->assertSame('warning', $healthCheckResult->healthStatus->value);
+        $this->assertSame(
+            'PLG_HEALTHCHECKER_AKEEBABACKUP_CHECK_AKEEBA_BACKUP_FILES_EXIST_WARNING',
+            $healthCheckResult->description,
+        );
+    }
+
+    /**
+     * Values Akeeba Backup itself does not accept as a remote filename.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function invalidRemoteFilenameProvider(): array
+    {
+        return [
+            'whitespace only' => ['   '],
+            'no engine separator' => ['site-20261201.jpa'],
+            'separator only' => ['://'],
+            'engine without path' => ['s3://'],
+            'path without engine' => ['://backups/site.jpa'],
+            'blank engine' => ['   ://backups/site.jpa'],
+        ];
+    }
+
+    #[DataProvider('invalidRemoteFilenameProvider')]
+    public function testFilesExistCheckTreatsInvalidRemoteFilenameAsMissing(string $remoteFilename): void
+    {
+        $healthCheckResult = $this->runFilesExistCheck([$remoteFilename]);
+
+        $this->assertSame('warning', $healthCheckResult->healthStatus->value);
+        $this->assertSame(
+            'PLG_HEALTHCHECKER_AKEEBABACKUP_CHECK_AKEEBA_BACKUP_FILES_EXIST_WARNING',
+            $healthCheckResult->description,
+        );
+    }
+
+    /**
+     * Run the files_exist check against completed backups whose files are not on disk.
+     *
+     * @param array<int, string|null> $remoteFilenames remote_filename values of completed backups with filesexist=0
+     */
+    private function runFilesExistCheck(array $remoteFilenames): HealthCheckResult
+    {
+        $this->akeebaBackupPlugin->setDatabase($this->createMockDatabaseWithMissingFiles($remoteFilenames));
+
+        $collectChecksEvent = new CollectChecksEvent();
+        $this->akeebaBackupPlugin->onCollectChecks($collectChecksEvent);
+
+        $filesExistCheck = $this->findCheckBySlug($collectChecksEvent->getChecks(), 'akeeba_backup.files_exist');
+        $this->assertNotNull($filesExistCheck);
+
+        return $filesExistCheck->run();
+    }
+
     /**
      * Find a check by its slug from a list of checks
      *
@@ -413,6 +510,113 @@ class AkeebaBackupPluginTest extends TestCase
                         return $this;
                     }
                 };
+            }
+        };
+    }
+
+    /**
+     * Create a mock database where Akeeba Backup is installed and the given completed
+     * backups have filesexist=0.
+     *
+     * The first loadColumn() call answers SHOW TABLES, the next ones return the
+     * remote_filename values.
+     *
+     * @param array<int, string|null> $remoteFilenames
+     */
+    private function createMockDatabaseWithMissingFiles(array $remoteFilenames): DatabaseInterface
+    {
+        $database = $this->createMockDatabase();
+
+        return new class ($database, $remoteFilenames) implements DatabaseInterface {
+            private bool $tablesQueried = false;
+
+            /**
+             * @param array<int, string|null> $remoteFilenames
+             */
+            public function __construct(
+                private readonly DatabaseInterface $database,
+                private readonly array $remoteFilenames,
+            ) {}
+
+            public function getVersion(): string
+            {
+                return $this->database->getVersion();
+            }
+
+            public function getQuery(bool $new = false): QueryInterface
+            {
+                return $this->database->getQuery($new);
+            }
+
+            public function setQuery(QueryInterface|string $query, int $offset = 0, int $limit = 0): self
+            {
+                return $this;
+            }
+
+            public function loadResult(): mixed
+            {
+                return $this->database->loadResult();
+            }
+
+            public function loadColumn(): array
+            {
+                if (! $this->tablesQueried) {
+                    $this->tablesQueried = true;
+
+                    return ['#__akeebabackup_backups'];
+                }
+
+                return $this->remoteFilenames;
+            }
+
+            public function loadAssoc(): ?array
+            {
+                return null;
+            }
+
+            public function loadAssocList(string $key = '', string $column = ''): array
+            {
+                return [];
+            }
+
+            public function loadObject(): ?object
+            {
+                return null;
+            }
+
+            public function loadObjectList(): array
+            {
+                return [];
+            }
+
+            public function execute(): bool
+            {
+                return true;
+            }
+
+            public function quoteName(array|string $name, ?string $as = null): array|string
+            {
+                return $this->database->quoteName($name, $as);
+            }
+
+            public function quote(array|string $text, bool $escape = true): array|string
+            {
+                return $this->database->quote($text, $escape);
+            }
+
+            public function getPrefix(): string
+            {
+                return '#__';
+            }
+
+            public function getNullDate(): string
+            {
+                return '0000-00-00 00:00:00';
+            }
+
+            public function getTableList(): array
+            {
+                return $this->database->getTableList();
             }
         };
     }

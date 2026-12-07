@@ -753,8 +753,9 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
         /**
          * Backup Files Exist Health Check
          *
-         * Verifies that backup archive files still exist on disk for all completed backups
-         * by checking the filesexist flag in the Akeeba Backup database.
+         * Verifies that backup archive files are still available for all completed backups,
+         * either on disk (filesexist flag) or off site (remote_filename set by a post-processing
+         * engine), using the same logic Akeeba Backup's "Manage Backups" page uses.
          *
          * WHY THIS CHECK IS IMPORTANT:
          * Completed backups are useless if the actual backup archive files (.jpa, .zip, etc.)
@@ -770,11 +771,17 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
          *
          * RESULT MEANINGS:
          *
-         * GOOD: All completed backups have their archive files present on disk (filesexist=1).
-         *       Backups are available for restore operations.
+         * GOOD: Every completed backup is available: its archive files are present on disk
+         *       (filesexist=1), or they were transferred off site by a post-processing engine
+         *       (filesexist=0 with a valid remote_filename such as "s3://path/file.jpa"). Akeeba
+         *       shows the latter as "Remote" in Manage Backups. The message says how many
+         *       backups are stored remotely when there are any.
          *
-         * WARNING: One or more completed backups have filesexist=0, meaning the archive files
-         *          are missing from disk. Actions to take:
+         * WARNING: One or more completed backups have filesexist=0 and no valid remote_filename,
+         *          meaning the archive files are missing from disk and no remote copy is recorded
+         *          (Akeeba shows these as "Obsolete"). Backups stored remotely are never counted,
+         *          so a mix of remote and genuinely missing backups warns about the missing ones
+         *          only. Actions to take:
          *          - Verify backup storage location hasn't changed
          *          - Check if automated cleanup removed files prematurely
          *          - Review disk space and file system health
@@ -842,10 +849,13 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
             /**
              * Perform the backup files exist check.
              *
-             * Counts completed backups where filesexist=0, indicating the archive file
-             * was deleted or moved after the backup completed successfully.
+             * Looks at completed backups where filesexist=0. Those whose remote_filename passes
+             * the engine://path format test (see isRemoteFilename()) are recorded by Akeeba Backup
+             * as moved off site by a post-processing engine and are counted as stored remotely;
+             * the rest have missing archives with no remote copy.
              *
-             * @return HealthCheckResult WARNING if missing files found, GOOD otherwise
+             * @return HealthCheckResult WARNING if backups with missing files and no remote copy
+             *                           are found, GOOD otherwise
              * @since  1.0.0
              */
             protected function performCheck(): HealthCheckResult
@@ -861,13 +871,24 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
                 }
 
                 $query = $database->getQuery(true)
-                    ->select('COUNT(*)')
+                    ->select($database->quoteName('remote_filename'))
                     ->from($database->quoteName('#__akeebabackup_backups'))
                     ->where($database->quoteName('status') . ' = ' . $database->quote('complete'))
                     ->where($database->quoteName('filesexist') . ' = 0');
 
-                $missingCount = (int) $database->setQuery($query)
-                    ->loadResult();
+                $remoteFilenames = $database->setQuery($query)
+                    ->loadColumn();
+
+                $missingCount = 0;
+                $remoteCount = 0;
+
+                foreach ($remoteFilenames as $remoteFilename) {
+                    if ($this->isRemoteFilename($remoteFilename)) {
+                        $remoteCount++;
+                    } else {
+                        $missingCount++;
+                    }
+                }
 
                 if ($missingCount > 0) {
                     return $this->warning(Text::sprintf(
@@ -876,7 +897,39 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
                     ));
                 }
 
+                if ($remoteCount > 0) {
+                    return $this->good(Text::sprintf(
+                        'PLG_HEALTHCHECKER_AKEEBABACKUP_CHECK_AKEEBA_BACKUP_FILES_EXIST_GOOD_REMOTE',
+                        $remoteCount,
+                    ));
+                }
+
                 return $this->good(Text::_('PLG_HEALTHCHECKER_AKEEBABACKUP_CHECK_AKEEBA_BACKUP_FILES_EXIST_GOOD'));
+            }
+
+            /**
+             * Whether a remote_filename value points to a remotely stored archive.
+             *
+             * Applies the same engine://path format test as Akeeba Backup's own
+             * StatisticsModel::isRemoteFilename(): the value must be in the form "engine://path"
+             * with both parts non-empty after trimming. It deliberately omits Akeeba's final
+             * class_exists() check on the post-processing engine class, because the Akeeba engine
+             * is not loaded here.
+             *
+             * @param   mixed  $remoteFilename  The remote_filename column value
+             *
+             * @return  bool  True if the backup archive is stored remotely
+             * @since   3.9.11
+             */
+            private function isRemoteFilename(mixed $remoteFilename): bool
+            {
+                if (! is_string($remoteFilename) || ! str_contains($remoteFilename, '://')) {
+                    return false;
+                }
+
+                [$engine, $path] = explode('://', trim($remoteFilename), 2);
+
+                return trim($engine) !== '' && trim($path) !== '';
             }
         };
         $filesExistCheck->setDatabase($database);
