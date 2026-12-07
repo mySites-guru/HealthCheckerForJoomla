@@ -143,7 +143,7 @@ abstract class AbstractHealthCheck implements HealthCheckInterface
      *
      * @param ServerEnvironment $serverEnvironment The environment to report
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function setServerEnvironment(ServerEnvironment $serverEnvironment): void
     {
@@ -160,7 +160,7 @@ abstract class AbstractHealthCheck implements HealthCheckInterface
      *
      * @return ServerEnvironment The server environment
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     protected function getServerEnvironment(): ServerEnvironment
     {

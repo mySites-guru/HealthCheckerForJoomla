@@ -29,7 +29,7 @@ use Joomla\CMS\Uri\Uri;
  * URLs ("//cdn.example.com/..."), explicit relative paths ("../...") and paths
  * that already start with the site's base path are returned unchanged.
  *
- * @since 3.9.11
+ * @since 3.10.0
  */
 final class MediaUrlResolver
 {
@@ -40,7 +40,7 @@ final class MediaUrlResolver
      *
      * @return string|null The resolved URL, or null/empty input unchanged
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public static function resolve(?string $url): ?string
     {
@@ -56,7 +56,7 @@ final class MediaUrlResolver
      *
      * @return string|null The resolved URL, or null/empty input unchanged
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public static function resolveAgainst(?string $url, string $basePath): ?string
     {

@@ -33,7 +33,7 @@ namespace MySitesGuru\HealthChecker\Component\Administrator\Service;
  * Checks obtain an instance through AbstractHealthCheck::getServerEnvironment();
  * tests inject a fixed instance with AbstractHealthCheck::setServerEnvironment().
  *
- * @since 3.9.11
+ * @since 3.10.0
  */
 final class ServerEnvironment
 {
@@ -44,7 +44,7 @@ final class ServerEnvironment
      * @param string $serverSoftware Value in the format of $_SERVER['SERVER_SOFTWARE'], '' when unknown
      * @param string $sapi           Value in the format of PHP_SAPI
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function __construct(
         private readonly string $osFamily,
@@ -57,7 +57,7 @@ final class ServerEnvironment
      *
      * @return self Environment read from PHP_OS_FAMILY, PHP_SAPI and $_SERVER
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public static function fromGlobals(): self
     {
@@ -78,7 +78,7 @@ final class ServerEnvironment
      *
      * @return string One of PHP_OS_FAMILY's values, e.g. 'Windows' or 'Linux'
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function getOsFamily(): string
     {
@@ -91,7 +91,7 @@ final class ServerEnvironment
      *
      * @return bool True when PHP_OS_FAMILY is 'Windows'
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function isWindows(): bool
     {
@@ -103,7 +103,7 @@ final class ServerEnvironment
      *
      * @return string The server software, or '' when not known (e.g. CLI)
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function getServerSoftware(): string
     {
@@ -115,7 +115,7 @@ final class ServerEnvironment
      *
      * @return WebServer The web server, or WebServer::Unknown when it cannot be determined
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function getWebServer(): WebServer
     {
@@ -127,7 +127,7 @@ final class ServerEnvironment
      *
      * @return bool True when IIS was detected
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function isIis(): bool
     {
@@ -144,7 +144,7 @@ final class ServerEnvironment
      * @return array{host: string, port: string, configured: bool} Host and port (defaults filled in) and
      *                                                              whether a non-loopback relay is set
      *
-     * @since 3.9.11
+     * @since 3.10.0
      */
     public function getPhpMailRelay(): array
     {
