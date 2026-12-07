@@ -14,6 +14,7 @@ use Joomla\CMS\Http\Http;
 use Joomla\CMS\Http\HttpFactory;
 use Joomla\CMS\Language\Text;
 use Joomla\Database\DatabaseInterface;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 
 \defined('_JEXEC') || die;
 
@@ -66,6 +67,8 @@ abstract class AbstractHealthCheck implements HealthCheckInterface
      * @since 3.4.0
      */
     private ?ExportVisibility $exportVisibility = null;
+
+    private ?ServerEnvironment $serverEnvironment = null;
 
     /**
      * Inject the Joomla database instance for use in database-dependent checks.
@@ -130,6 +133,38 @@ abstract class AbstractHealthCheck implements HealthCheckInterface
     public function setHttpClient(Http $http): void
     {
         $this->httpClient = $http;
+    }
+
+    /**
+     * Inject a server environment for testing or custom detection.
+     *
+     * Tests use this to run a check as if it were on Windows/IIS or Linux/Apache
+     * regardless of the machine running the test suite.
+     *
+     * @param ServerEnvironment $serverEnvironment The environment to report
+     *
+     * @since 3.9.11
+     */
+    public function setServerEnvironment(ServerEnvironment $serverEnvironment): void
+    {
+        $this->serverEnvironment = $serverEnvironment;
+    }
+
+    /**
+     * Get the operating system and web server the site is running on.
+     *
+     * Returns the injected environment if one was set via setServerEnvironment(),
+     * otherwise detects it from PHP_OS_FAMILY, PHP_SAPI and $_SERVER. Checks with
+     * Linux- or Apache-specific logic should ask this rather than inspecting
+     * $_SERVER themselves.
+     *
+     * @return ServerEnvironment The server environment
+     *
+     * @since 3.9.11
+     */
+    protected function getServerEnvironment(): ServerEnvironment
+    {
+        return $this->serverEnvironment ??= ServerEnvironment::fromGlobals();
     }
 
     /**

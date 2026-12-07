@@ -32,7 +32,15 @@ declare(strict_types=1);
  *
  * CRITICAL: The file is world-writable (permissions like 666 or 777). Anyone can
  *           modify your configuration. This is a severe security risk. Fix permissions
- *           immediately.
+ *           immediately. Also returned when configuration.php is missing.
+ *
+ * WINDOWS:
+ * POSIX permission bits do not exist on NTFS. PHP's fileperms() only reflects the
+ * read-only attribute there (0444 or 0666), so the bitwise checks above would
+ * report meaningless warnings. On Windows the check therefore returns GOOD with
+ * guidance to review the file's NTFS ACL (for example with icacls) instead of
+ * inspecting permission bits. Reading ACLs would require shelling out, which is
+ * commonly disabled on hosting, so it is not attempted.
  */
 
 namespace MySitesGuru\HealthChecker\Plugin\Core\Checks\Security;
@@ -98,6 +106,12 @@ final class ConfigurationPhpPermissionsCheck extends AbstractHealthCheck
 
         if (! file_exists($configPath)) {
             return $this->critical(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_CONFIGURATION_PHP_PERMISSIONS_CRITICAL'));
+        }
+
+        // NTFS has no POSIX permission bits; fileperms() only mirrors the read-only
+        // attribute, so the bitwise checks below would be meaningless on Windows.
+        if ($this->getServerEnvironment()->isWindows()) {
+            return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_CONFIGURATION_PHP_PERMISSIONS_GOOD_WINDOWS'));
         }
 
         // Get file permissions as integer

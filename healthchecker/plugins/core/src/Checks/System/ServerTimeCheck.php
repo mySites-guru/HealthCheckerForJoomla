@@ -38,6 +38,11 @@ declare(strict_types=1);
  * CRITICAL: Server time differs by more than 5 minutes from the time source.
  *           This will cause significant issues with scheduled tasks, security
  *           tokens, and SSL certificates. Immediate action required.
+ *
+ * WINDOWS:
+ * WARNING and CRITICAL advice differs by OS: Linux servers are pointed at NTP,
+ * while Windows servers are pointed at the Windows Time service
+ * (w32tm /query /status, w32tm /resync).
  */
 
 namespace MySitesGuru\HealthChecker\Plugin\Core\Checks\System;
@@ -136,7 +141,7 @@ final class ServerTimeCheck extends AbstractHealthCheck
         if ($diffSeconds > self::CRITICAL_THRESHOLD_SECONDS) {
             return $this->critical(
                 Text::sprintf(
-                    'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_CRITICAL',
+                    $this->isWindows() ? 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_CRITICAL_WINDOWS' : 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_CRITICAL',
                     $this->formatTimeDiff($diffSeconds),
                     $serverTimeLocal,
                     $externalTimeLocal,
@@ -149,7 +154,7 @@ final class ServerTimeCheck extends AbstractHealthCheck
         if ($diffSeconds > self::WARNING_THRESHOLD_SECONDS) {
             return $this->warning(
                 Text::sprintf(
-                    'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING',
+                    $this->isWindows() ? 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING_WINDOWS' : 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING',
                     $this->formatTimeDiff($diffSeconds),
                     $serverTimeLocal,
                     $externalTimeLocal,
@@ -167,6 +172,20 @@ final class ServerTimeCheck extends AbstractHealthCheck
                 $diffSeconds,
             ),
         );
+    }
+
+    /**
+     * Whether to show the OS-specific time synchronisation advice for Windows.
+     *
+     * Windows does not use an NTP daemon; its clock is kept by the Windows Time
+     * service, so the advice points at w32tm instead.
+     *
+     * @return bool True on Windows
+     */
+    private function isWindows(): bool
+    {
+        return $this->getServerEnvironment()
+            ->isWindows();
     }
 
     /**

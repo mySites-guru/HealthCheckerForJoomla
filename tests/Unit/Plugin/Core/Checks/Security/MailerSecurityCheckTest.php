@@ -13,6 +13,7 @@ namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\Security;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\Security\MailerSecurityCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,9 @@ class MailerSecurityCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->mailerSecurityCheck = new MailerSecurityCheck();
+        $this->mailerSecurityCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'),
+        );
     }
 
     protected function tearDown(): void
@@ -152,6 +156,67 @@ class MailerSecurityCheckTest extends TestCase
         $healthCheckResult = $this->mailerSecurityCheck->run();
 
         // Default is 'mail' which returns Good
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testRunReturnsWarningWhenUsingPhpMailOnWindows(): void
+    {
+        $cmsApplication = new CMSApplication();
+        $cmsApplication->set('mailer', 'mail');
+        Factory::setApplication($cmsApplication);
+        $this->mailerSecurityCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
+
+        $originalSmtp = (string) ini_get('SMTP');
+        ini_set('SMTP', 'smtp.example.com');
+
+        try {
+            $healthCheckResult = $this->mailerSecurityCheck->run();
+        } finally {
+            ini_set('SMTP', $originalSmtp);
+        }
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_MAILER_SECURITY_WARNING_WINDOWS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testPhpMailOnWindowsWithLoopbackRelayIsLeftToMailFunctionCheck(): void
+    {
+        $cmsApplication = new CMSApplication();
+        $cmsApplication->set('mailer', 'mail');
+        Factory::setApplication($cmsApplication);
+        $this->mailerSecurityCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
+
+        $originalSmtp = (string) ini_get('SMTP');
+        ini_set('SMTP', '127.0.0.1');
+
+        try {
+            $healthCheckResult = $this->mailerSecurityCheck->run();
+        } finally {
+            ini_set('SMTP', $originalSmtp);
+        }
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testSmtpWithTlsIsGoodOnWindows(): void
+    {
+        $cmsApplication = new CMSApplication();
+        $cmsApplication->set('mailer', 'smtp');
+        $cmsApplication->set('smtpsecure', 'tls');
+        Factory::setApplication($cmsApplication);
+        $this->mailerSecurityCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
+
+        $healthCheckResult = $this->mailerSecurityCheck->run();
+
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
     }
 }

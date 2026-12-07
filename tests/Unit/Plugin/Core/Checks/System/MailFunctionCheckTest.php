@@ -13,6 +13,7 @@ namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\System;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\System\MailFunctionCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,9 @@ class MailFunctionCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->mailFunctionCheck = new MailFunctionCheck();
+        $this->mailFunctionCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'),
+        );
     }
 
     protected function tearDown(): void
@@ -348,6 +352,83 @@ class MailFunctionCheckTest extends TestCase
         $healthCheckResult = $this->mailFunctionCheck->run();
 
         // Empty string is treated as custom mailer
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testPhpMailWarnsOnWindowsWithLoopbackRelay(): void
+    {
+        if (! \function_exists('mail') || str_contains((string) ini_get('disable_functions'), 'mail')) {
+            $this->markTestSkipped('mail() is not available in this environment');
+        }
+
+        $originalSmtp = (string) ini_get('SMTP');
+        ini_set('SMTP', 'localhost');
+
+        try {
+            $this->setupApplicationWithMailer('mail');
+            $this->mailFunctionCheck->setServerEnvironment(
+                new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+            );
+
+            $healthCheckResult = $this->mailFunctionCheck->run();
+        } finally {
+            ini_set('SMTP', $originalSmtp);
+        }
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_WARNING_WINDOWS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testPhpMailIsGoodOnWindowsWithConfiguredRelay(): void
+    {
+        if (! \function_exists('mail') || str_contains((string) ini_get('disable_functions'), 'mail')) {
+            $this->markTestSkipped('mail() is not available in this environment');
+        }
+
+        $originalSmtp = (string) ini_get('SMTP');
+        ini_set('SMTP', 'smtp.example.com');
+
+        try {
+            $this->setupApplicationWithMailer('mail');
+            $this->mailFunctionCheck->setServerEnvironment(
+                new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+            );
+
+            $healthCheckResult = $this->mailFunctionCheck->run();
+        } finally {
+            ini_set('SMTP', $originalSmtp);
+        }
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_GOOD_WINDOWS', $healthCheckResult->description);
+    }
+
+    public function testPhpMailIsGoodOnLinux(): void
+    {
+        if (! \function_exists('mail') || str_contains((string) ini_get('disable_functions'), 'mail')) {
+            $this->markTestSkipped('mail() is not available in this environment');
+        }
+
+        $this->setupApplicationWithMailer('mail');
+
+        $healthCheckResult = $this->mailFunctionCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_GOOD', $healthCheckResult->description);
+    }
+
+    public function testSmtpIsGoodOnWindows(): void
+    {
+        $this->setupApplicationWithMailer('smtp');
+        $this->mailFunctionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
+
+        $healthCheckResult = $this->mailFunctionCheck->run();
+
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
     }
 }

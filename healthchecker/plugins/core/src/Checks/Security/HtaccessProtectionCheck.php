@@ -11,24 +11,34 @@ declare(strict_types=1);
 /**
  * .htaccess Protection Health Check
  *
- * This check verifies that the .htaccess file exists and is properly configured
- * for Apache web servers. The .htaccess file provides URL rewriting, access controls,
- * and security headers.
+ * This check verifies that the web server's per-site protection file exists and
+ * is properly configured: .htaccess on Apache and LiteSpeed, web.config on IIS.
+ * These files provide URL rewriting, access controls, and security headers.
  *
  * WHY THIS CHECK IS IMPORTANT:
- * Joomla ships with a htaccess.txt file that must be renamed to .htaccess for Apache
- * protection. This file blocks direct access to sensitive files, enables SEF URLs,
- * and can prevent many common attack vectors. Without it, your site may be vulnerable
- * and SEO-friendly URLs will not work.
+ * Joomla ships with htaccess.txt (Apache) and web.config.txt (IIS), which must be
+ * renamed to .htaccess or web.config to take effect. They block direct access to
+ * sensitive files, enable SEF URLs, and prevent many common attack vectors.
+ * IIS and nginx ignore .htaccess entirely, so on those servers a present .htaccess
+ * gives no protection at all and must not be reported as such.
+ *
+ * SERVER DETECTION:
+ * The web server is detected via AbstractHealthCheck::getServerEnvironment().
+ * - Apache, LiteSpeed, or undetectable: .htaccess is checked.
+ * - IIS: web.config is checked for URL Rewrite rules and Request Filtering.
+ * - nginx and Caddy: no per-directory file is read; the check reports that the
+ *   equivalent rules must live in the server configuration, which it cannot read.
  *
  * RESULT MEANINGS:
  *
- * GOOD: The .htaccess file exists and has RewriteEngine configured, indicating it
- *       is properly set up for Joomla's security and URL rewriting features.
+ * GOOD: Apache/LiteSpeed: .htaccess exists and has RewriteEngine configured.
+ *       IIS: web.config exists and has URL Rewrite rules (with a recommendation
+ *       to add Request Filtering hidden segments if none are configured).
+ *       nginx/Caddy: not applicable; the result explains where the rules belong.
  *
- * WARNING: Either the .htaccess file is missing (rename htaccess.txt to .htaccess),
- *          the file is empty, or RewriteEngine is not enabled. Your site may lack
- *          important protections.
+ * WARNING: Apache/LiteSpeed: .htaccess is missing, empty, or lacks RewriteEngine.
+ *          IIS: web.config is missing (rename web.config.txt), empty, or has no
+ *          URL Rewrite rules. Your site may lack important protections.
  *
  * CRITICAL: Not applicable for this check.
  */
@@ -39,6 +49,7 @@ use Joomla\CMS\Language\Text;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\AbstractHealthCheck;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthCheckResult;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\WebServer;
 
 \defined('_JEXEC') || die;
 
@@ -70,17 +81,45 @@ final class HtaccessProtectionCheck extends AbstractHealthCheck
     }
 
     /**
-     * Perform the .htaccess file protection check.
+     * Perform the server protection file check.
      *
-     * Verifies that the .htaccess file exists and is properly configured for Apache
-     * web servers. This file provides URL rewriting for SEF URLs, access controls to
-     * protect sensitive directories, and security headers. Joomla ships with htaccess.txt
-     * that must be renamed to .htaccess to take effect.
+     * Dispatches on the detected web server: IIS gets a web.config check, nginx
+     * and Caddy get a not-applicable explanation, and everything else (Apache,
+     * LiteSpeed, or a server that cannot be detected) keeps the .htaccess check.
+     *
+     * @return HealthCheckResult WARNING if the protection file is missing, empty, or lacks rewrite rules,
+     *                          GOOD if it appears properly configured or the check does not apply
+     */
+    protected function performCheck(): HealthCheckResult
+    {
+        $webServer = $this->getServerEnvironment()
+            ->getWebServer();
+
+        if ($webServer === WebServer::Iis) {
+            return $this->checkWebConfig();
+        }
+
+        if (! $webServer->readsHtaccess()) {
+            return $this->good(
+                Text::sprintf(
+                    'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_NO_HTACCESS',
+                    $webServer->getLabel(),
+                ),
+            );
+        }
+
+        return $this->checkHtaccess();
+    }
+
+    /**
+     * Check .htaccess for Apache and LiteSpeed.
+     *
+     * Joomla ships htaccess.txt that must be renamed to .htaccess to take effect.
      *
      * @return HealthCheckResult WARNING if .htaccess is missing, empty, or missing RewriteEngine,
      *                          GOOD if .htaccess exists and appears properly configured
      */
-    protected function performCheck(): HealthCheckResult
+    private function checkHtaccess(): HealthCheckResult
     {
         // .htaccess must be in the site root directory
         $htaccessPath = JPATH_ROOT . '/.htaccess';
@@ -108,5 +147,51 @@ final class HtaccessProtectionCheck extends AbstractHealthCheck
 
         // File exists with RewriteEngine enabled - basic protection in place
         return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD'));
+    }
+
+    /**
+     * Check web.config for IIS.
+     *
+     * IIS ignores .htaccess. Joomla ships web.config.txt, whose URL Rewrite rules
+     * block common exploit query strings and route SEF URLs; it must be renamed to
+     * web.config and needs the IIS URL Rewrite module. Request Filtering hidden
+     * segments are recommended on top of that to deny direct access to folders
+     * such as logs, tmp, and cache.
+     *
+     * @return HealthCheckResult WARNING if web.config is missing, empty, or has no rewrite rules,
+     *                          GOOD if rewrite rules are present
+     */
+    private function checkWebConfig(): HealthCheckResult
+    {
+        $webConfigPath = JPATH_ROOT . '/web.config';
+
+        if (! file_exists($webConfigPath)) {
+            return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS'));
+        }
+
+        $webConfigContent = file_get_contents($webConfigPath);
+
+        if (in_array($webConfigContent, ['', '0', false], true)) {
+            return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_2'));
+        }
+
+        // Ignore commented-out sections so a disabled rule set is not reported as protection
+        $webConfigContent = preg_replace('/<!--.*?-->/s', '', $webConfigContent) ?? $webConfigContent;
+
+        $hasRewriteRules = stripos($webConfigContent, '<rewrite') !== false
+            && preg_match('/<rule[\s>]/i', $webConfigContent) === 1;
+
+        if (! $hasRewriteRules) {
+            return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_3'));
+        }
+
+        $hasRequestFiltering = stripos($webConfigContent, '<requestFiltering') !== false
+            && stripos($webConfigContent, '<hiddenSegments') !== false;
+
+        if (! $hasRequestFiltering) {
+            return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS_2'));
+        }
+
+        return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS'));
     }
 }

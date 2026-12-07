@@ -12,6 +12,7 @@ namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\System;
 
 use HealthChecker\Tests\Utilities\MockHttpFactory;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\System\ServerTimeCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +25,9 @@ class ServerTimeCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->serverTimeCheck = new ServerTimeCheck();
+        $this->serverTimeCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'),
+        );
     }
 
     public function testGetSlugReturnsCorrectValue(): void
@@ -599,5 +603,56 @@ class ServerTimeCheckTest extends TestCase
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
         // Should show drift: 0s or similar
         $this->assertStringContainsString('SERVER_TIME_GOOD_2', $healthCheckResult->description);
+    }
+
+    public function testWarningOnLinuxRecommendsNtp(): void
+    {
+        $this->serverTimeCheck->setHttpClient($this->driftedHttpClient('-60 seconds'));
+
+        $healthCheckResult = $this->serverTimeCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING', $healthCheckResult->description);
+    }
+
+    public function testWarningOnWindowsRecommendsW32tm(): void
+    {
+        $this->serverTimeCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
+        $this->serverTimeCheck->setHttpClient($this->driftedHttpClient('-60 seconds'));
+
+        $healthCheckResult = $this->serverTimeCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING_WINDOWS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testCriticalOnWindowsRecommendsW32tm(): void
+    {
+        $this->serverTimeCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
+        $this->serverTimeCheck->setHttpClient($this->driftedHttpClient('-10 minutes'));
+
+        $healthCheckResult = $this->serverTimeCheck->run();
+
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_CRITICAL_WINDOWS',
+            $healthCheckResult->description,
+        );
+    }
+
+    private function driftedHttpClient(string $drift): \Joomla\CMS\Http\Http
+    {
+        $driftedTime = new \DateTimeImmutable($drift, new \DateTimeZone('UTC'));
+
+        return MockHttpFactory::createWithHeadResponse(200, [
+            'Date' => $driftedTime->format('D, d M Y H:i:s') . ' GMT',
+        ]);
     }
 }
