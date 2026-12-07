@@ -288,7 +288,10 @@ final class SitemapCheck extends AbstractHealthCheck
         $relative = explode('#', explode('?', substr($url, \strlen($root)), 2)[0], 2)[0];
         $relative = ltrim(rawurldecode($relative), '/');
 
-        if ($relative === '' || str_contains($relative, '..') || preg_match('/\.xml(\.gz)?$/i', $relative) !== 1) {
+        if ($relative === '' || str_contains($relative, '..') || str_contains($relative, "\0") || preg_match(
+            '/\.xml(\.gz)?$/i',
+            $relative,
+        ) !== 1) {
             return null;
         }
 
