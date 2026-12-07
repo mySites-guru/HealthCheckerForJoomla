@@ -849,9 +849,10 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
             /**
              * Perform the backup files exist check.
              *
-             * Looks at completed backups where filesexist=0. Those with a valid remote_filename
-             * were moved off site by a post-processing engine and are counted as stored
-             * remotely; the rest have missing archives with no remote copy.
+             * Looks at completed backups where filesexist=0. Those whose remote_filename passes
+             * the engine://path format test (see isRemoteFilename()) are recorded by Akeeba Backup
+             * as moved off site by a post-processing engine and are counted as stored remotely;
+             * the rest have missing archives with no remote copy.
              *
              * @return HealthCheckResult WARNING if backups with missing files and no remote copy
              *                           are found, GOOD otherwise
@@ -909,9 +910,11 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
             /**
              * Whether a remote_filename value points to a remotely stored archive.
              *
-             * Mirrors Akeeba Backup's own StatisticsModel::isRemoteFilename(): the value must be
-             * in the form "engine://path" with both parts non-empty after trimming. Akeeba
-             * applies this strict test because some servers return bogus non-empty strings.
+             * Applies the same engine://path format test as Akeeba Backup's own
+             * StatisticsModel::isRemoteFilename(): the value must be in the form "engine://path"
+             * with both parts non-empty after trimming. It deliberately omits Akeeba's final
+             * class_exists() check on the post-processing engine class, because the Akeeba engine
+             * is not loaded here.
              *
              * @param   mixed  $remoteFilename  The remote_filename column value
              *
