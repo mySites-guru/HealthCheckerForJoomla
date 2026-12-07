@@ -33,7 +33,7 @@ After installation, enable the plugins in **Extensions > Plugins**.
 | **Last Backup** | `akeeba_backup.last_backup` | Checks age of most recent successful backup. Critical if >7 days, Warning if >3 days. |
 | **Backup Success Rate** | `akeeba_backup.success_rate` | Calculates percentage of successful backups in last 30 days. Warning if <90%. |
 | **Stuck Backups** | `akeeba_backup.stuck_backups` | Detects backups stuck in progress for >24 hours. Critical if found. |
-| **Backup Files Exist** | `akeeba_backup.files_exist` | Verifies backup archive files still exist on disk. Warning if files missing. |
+| **Backup Files Exist** | `akeeba_backup.files_exist` | Verifies backup archive files still exist on disk or were moved off site by a post-processing engine (Akeeba "Remote" status). Warning only if files are missing with no remote copy. |
 | **Backup Storage** | `akeeba_backup.backup_size` | Reports total storage used by backup archives. |
 | **Backup Profile** | `akeeba_backup.profile_exists` | Verifies at least one backup profile is configured. |
 | **Profile Configuration** | `akeeba_backup.profile_configured` | Checks default profile has been configured. |
