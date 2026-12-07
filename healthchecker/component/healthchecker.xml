@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension type="component" method="upgrade">
     <name>com_healthchecker</name>
-    <author>Phil E. Taylor</author>
+    <author>mySites.guru / Phil E. Taylor</author>
     <creationDate>2026-12-07</creationDate>
     <copyright>(C) 2026 mySites.guru / Phil E. Taylor</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
