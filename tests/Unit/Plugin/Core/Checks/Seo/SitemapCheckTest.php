@@ -19,31 +19,42 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SitemapCheck::class)]
 class SitemapCheckTest extends TestCase
 {
+    private const VALID_URLSET = '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>';
+
+    private const OSMAP_URL = 'https://www.example.com/component/osmap/?view=xml&id=1&format=xml';
+
     private SitemapCheck $sitemapCheck;
 
     private string $sitemapPath;
+
+    private string $robotsPath;
 
     protected function setUp(): void
     {
         $this->sitemapCheck = new SitemapCheck();
         $this->sitemapPath = JPATH_ROOT . '/sitemap.xml';
+        $this->robotsPath = JPATH_ROOT . '/robots.txt';
 
         // Ensure JPATH_ROOT exists
         if (! is_dir(JPATH_ROOT)) {
             mkdir(JPATH_ROOT, 0777, true);
         }
 
-        // Clean up any existing sitemap.xml
-        if (file_exists($this->sitemapPath)) {
-            unlink($this->sitemapPath);
+        // Clean up any existing sitemap.xml and robots.txt
+        foreach ([$this->sitemapPath, $this->robotsPath] as $path) {
+            if (file_exists($path)) {
+                unlink($path);
+            }
         }
     }
 
     protected function tearDown(): void
     {
-        // Clean up sitemap.xml after each test
-        if (file_exists($this->sitemapPath)) {
-            unlink($this->sitemapPath);
+        // Clean up sitemap.xml and robots.txt after each test
+        foreach ([$this->sitemapPath, $this->robotsPath] as $path) {
+            if (file_exists($path)) {
+                unlink($path);
+            }
         }
     }
 
@@ -512,5 +523,257 @@ SITEMAP;
         $healthCheckResult = $this->sitemapCheck->run();
 
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    // ---- robots.txt Sitemap directive tests ----
+
+    public function testRunReturnsGoodWhenRobotsTxtDeclaresValidSitemap(): void
+    {
+        // OSMap-style dynamic URL, declared only in robots.txt (issue #123)
+        file_put_contents(
+            $this->robotsPath,
+            "User-agent: *\nDisallow: /administrator/\nsitemap:" . self::OSMAP_URL . "\n",
+        );
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'osmap' => [
+                'code' => 200,
+                'body' => self::VALID_URLSET,
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunTreatsSitemapDirectiveCaseInsensitively(): void
+    {
+        file_put_contents($this->robotsPath, "User-agent: *\nSITEMAP :   https://example.com/map-one.xml\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'map-one.xml' => [
+                'code' => 200,
+                'body' => self::VALID_URLSET,
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunReturnsGoodWhenAllDeclaredSitemapsAreValid(): void
+    {
+        file_put_contents(
+            $this->robotsPath,
+            "Sitemap: https://example.com/map-one.xml\nUser-agent: *\nDisallow:\nSitemap: https://example.com/map-index.xml\n",
+        );
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'map-one.xml' => [
+                'code' => 200,
+                'body' => self::VALID_URLSET,
+            ],
+            'map-index.xml' => [
+                'code' => 200,
+                'body' => '<?xml version="1.0"?><sitemapindex></sitemapindex>',
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunReturnsWarningWhenOnlySomeDeclaredSitemapsAreValid(): void
+    {
+        file_put_contents(
+            $this->robotsPath,
+            "Sitemap: https://example.com/map-one.xml\nSitemap: https://example.com/map-gone.xml\n",
+        );
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'map-one.xml' => [
+                'code' => 200,
+                'body' => self::VALID_URLSET,
+            ],
+            'map-gone.xml' => [
+                'code' => 404,
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS_PARTIAL',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testRunReturnsWarningWhenDeclaredSitemapIsBrokenEvenIfSitemapXmlExists(): void
+    {
+        // A broken declared sitemap must not be masked by the legacy /sitemap.xml fallback
+        file_put_contents($this->sitemapPath, self::VALID_URLSET);
+        file_put_contents($this->robotsPath, "Sitemap: https://example.com/map-gone.xml\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'map-gone.xml' => [
+                'code' => 404,
+            ],
+            'sitemap.xml' => [
+                'code' => 200,
+                'body' => self::VALID_URLSET,
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunReturnsWarningWhenDeclaredSitemapHasInvalidContent(): void
+    {
+        file_put_contents(
+            $this->robotsPath,
+            "Sitemap: https://example.com/map-html.xml\nSitemap: https://example.com/map-empty.xml\nSitemap: https://example.com/map-rss.xml\n",
+        );
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'map-html.xml' => [
+                'code' => 200,
+                'body' => '<html><body>Not XML',
+            ],
+            'map-empty.xml' => [
+                'code' => 200,
+                'body' => '',
+            ],
+            'map-rss.xml' => [
+                'code' => 200,
+                'body' => '<?xml version="1.0"?><rss></rss>',
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunReturnsWarningWhenDeclaredSitemapRequestFails(): void
+    {
+        file_put_contents($this->robotsPath, 'Sitemap: ' . self::OSMAP_URL . "\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createThatThrows('Connection timed out'));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunFallsBackToSitemapXmlWhenRobotsTxtHasNoSitemapDirective(): void
+    {
+        file_put_contents($this->robotsPath, "User-agent: *\nDisallow: /administrator/\n");
+        file_put_contents($this->sitemapPath, self::VALID_URLSET);
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD', $healthCheckResult->description);
+    }
+
+    public function testRunIgnoresCommentedOutSitemapDirective(): void
+    {
+        file_put_contents($this->robotsPath, "User-agent: *\n# Sitemap: https://example.com/map-one.xml\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'map-one.xml' => [
+                'code' => 200,
+                'body' => self::VALID_URLSET,
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING', $healthCheckResult->description);
+    }
+
+    public function testRunReadsRobotsTxtOverHttpWhenNoPhysicalFile(): void
+    {
+        // robots.txt generated dynamically (no file on disk)
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithUrlResponses([
+            'robots.txt' => [
+                'code' => 200,
+                'body' => "User-agent: *\nSitemap: " . self::OSMAP_URL . "\n",
+            ],
+            'osmap' => [
+                'code' => 200,
+                'body' => self::VALID_URLSET,
+            ],
+        ]));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunReportsNonAbsoluteSitemapUrlAsBroken(): void
+    {
+        file_put_contents($this->robotsPath, "Sitemap: /custom-map.xml\nSitemap: //cdn.example.com/map.xml\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createThatThrows('Should not be called'));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_WARNING_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunReadsSameSiteSitemapFromDiskWhenHttpFails(): void
+    {
+        \Joomla\CMS\Uri\Uri::setMockRoot('https://www.example.com/');
+        file_put_contents($this->sitemapPath, self::VALID_URLSET);
+        file_put_contents($this->robotsPath, "Sitemap: https://www.example.com/sitemap.xml?v=1\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createThatThrows('Loopback blocked'));
+
+        try {
+            $healthCheckResult = $this->sitemapCheck->run();
+        } finally {
+            \Joomla\CMS\Uri\Uri::setMockRoot('');
+        }
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testRunDecodesGzippedDeclaredSitemap(): void
+    {
+        file_put_contents($this->robotsPath, "Sitemap: https://example.com/map.xml.gz\n");
+        $this->sitemapCheck->setHttpClient(
+            MockHttpFactory::createWithGetResponse(200, (string) gzencode(self::VALID_URLSET)),
+        );
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testRunIgnoresBomAtStartOfRobotsTxt(): void
+    {
+        file_put_contents($this->robotsPath, "\xEF\xBB\xBFSitemap: https://example.com/map.xml\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithGetResponse(200, self::VALID_URLSET));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
+    }
+
+    public function testDeclaredSitemapsNeverReturnCritical(): void
+    {
+        file_put_contents($this->robotsPath, "Sitemap: https://example.com/map-gone.xml\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithGetResponse(500, 'error'));
+
+        $healthCheckResult = $this->sitemapCheck->run();
+
+        $this->assertNotSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
     }
 }
