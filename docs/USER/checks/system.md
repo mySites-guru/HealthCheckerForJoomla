@@ -1,12 +1,12 @@
 ---
-description: "33 system and hosting health checks for Joomla: PHP version, memory limits, disk space, server configuration, and more."
+description: "35 system and hosting health checks for Joomla: PHP version, memory limits, disk space, server configuration, and more."
 ---
 
 # System & Hosting Checks
 
 System and hosting checks examine your PHP environment, server configuration, and hosting infrastructure. These form the foundation of a healthy Joomla site.
 
-**Total checks in this category: 34**
+**Total checks in this category: 35**
 
 ## PHP Configuration (8 checks)
 
@@ -169,7 +169,7 @@ Verifies MIME type detection.
 
 **Why it matters**: Helps prevent malicious file uploads by detecting true file types.
 
-## Server Environment (7 checks)
+## Server Environment (8 checks)
 
 ### Disk Space Available
 Monitors available disk space.
@@ -189,6 +189,15 @@ Verifies all core Joomla root-level directories exist. These are the directories
 **Why it matters**: After site migrations (e.g., Akeeba Backup restores), core directories like `/images` can be missing. This causes errors on Joomla's System Information page and can break media management, extension installation, and template rendering.
 
 **Directories checked**: `administrator/components`, `administrator/language`, `administrator/manifests`, `administrator/modules`, `administrator/templates`, `components`, `images`, `language`, `libraries`, `media`, `media/cache`, `modules`, `plugins`, `templates`
+
+### Site Root Path (JPATH_ROOT)
+Verifies that Joomla's `JPATH_ROOT` constant points at your real site folder (for example `/var/www/example.com/public_html`).
+
+- **Good**: An absolute path to an existing directory containing `includes/defines.php`, `libraries/bootstrap.php` and (when it lives in the site root) `configuration.php`
+- **Warning**: The directory exists but is missing some of those files, so it may not be the real site root; or `open_basedir` prevents it from being inspected
+- **Critical**: `JPATH_ROOT` is empty, is the filesystem root (`/` or a bare drive such as `C:\`), is a relative path, or does not exist
+
+**Why it matters**: Nearly every file path in Joomla is built from `JPATH_ROOT`. Joomla works `JPATH_ROOT` out from the location of its own files, not from `getcwd()`, so it ends up empty or set to `/` when Joomla is installed directly in the root of the filesystem (or of a chroot). Files are then read from and written to the wrong place, and things fail in unexpected ways. If this check fails, move the site into a subdirectory, or define the path constants in a custom `defines.php`.
 
 ### Temp Directory Writable
 Checks if temporary directory is writable.
