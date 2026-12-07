@@ -1361,6 +1361,28 @@
                 </field>
 
                 <field
+                    name="check_security_configuration_backup_files"
+                    type="radio"
+                    label="PLG_HEALTHCHECKER_CORE_CHECK_SECURITY_CONFIGURATION_BACKUP_FILES_TITLE"
+                    class="btn-group btn-group-yesno"
+                    default="1"
+                >
+                    <option value="1">JENABLED</option>
+                    <option value="0">JDISABLED</option>
+                </field>
+                <field
+                    name="export_security_configuration_backup_files"
+                    type="list"
+                    label="PLG_HEALTHCHECKER_CORE_EXPORT_VISIBILITY"
+                    default="always"
+                    class="form-select-sm"
+                >
+                    <option value="always">PLG_HEALTHCHECKER_CORE_EXPORT_ALWAYS</option>
+                    <option value="issues">PLG_HEALTHCHECKER_CORE_EXPORT_ISSUES_ONLY</option>
+                    <option value="never">PLG_HEALTHCHECKER_CORE_EXPORT_NEVER</option>
+                </field>
+
+                <field
                     name="check_security_configuration_php_permissions"
                     type="radio"
                     label="PLG_HEALTHCHECKER_CORE_CHECK_SECURITY_CONFIGURATION_PHP_PERMISSIONS_TITLE"
