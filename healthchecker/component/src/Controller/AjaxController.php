@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace MySitesGuru\HealthChecker\Component\Administrator\Controller;
 
+use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
@@ -30,7 +31,8 @@ use MySitesGuru\HealthChecker\Component\Administrator\Extension\HealthCheckerCom
  * - Clearing the cache
  *
  * All methods in this controller:
- * - Validate CSRF tokens using Session::checkToken()
+ * - Validate CSRF tokens using Session::checkToken(); a failed token check is reported
+ *   as an expired session (see sendSessionExpiredResponse())
  * - Check user permissions (core.manage on com_healthchecker)
  * - Return JSON responses via JsonResponse
  * - Close the application after sending response
@@ -59,9 +61,7 @@ class AjaxController extends BaseController
         $cmsApplication = Factory::getApplication();
 
         if (! Session::checkToken('get')) {
-            $cmsApplication->setHeader('Content-Type', 'application/json');
-            echo new JsonResponse(null, Text::_('JINVALID_TOKEN'), true);
-            $cmsApplication->close();
+            $this->sendSessionExpiredResponse($cmsApplication);
             return;
         }
 
@@ -112,9 +112,7 @@ class AjaxController extends BaseController
         $cmsApplication = Factory::getApplication();
 
         if (! Session::checkToken('post') && ! Session::checkToken('get')) {
-            $cmsApplication->setHeader('Content-Type', 'application/json');
-            echo new JsonResponse(null, Text::_('JINVALID_TOKEN'), true);
-            $cmsApplication->close();
+            $this->sendSessionExpiredResponse($cmsApplication);
             return;
         }
 
@@ -183,9 +181,7 @@ class AjaxController extends BaseController
         $cmsApplication = Factory::getApplication();
 
         if (! Session::checkToken('get')) {
-            $cmsApplication->setHeader('Content-Type', 'application/json');
-            echo new JsonResponse(null, Text::_('JINVALID_TOKEN'), true);
-            $cmsApplication->close();
+            $this->sendSessionExpiredResponse($cmsApplication);
             return;
         }
 
@@ -260,9 +256,7 @@ class AjaxController extends BaseController
         $cmsApplication = Factory::getApplication();
 
         if (! Session::checkToken('get')) {
-            $cmsApplication->setHeader('Content-Type', 'application/json');
-            echo new JsonResponse(null, Text::_('JINVALID_TOKEN'), true);
-            $cmsApplication->close();
+            $this->sendSessionExpiredResponse($cmsApplication);
             return;
         }
 
@@ -328,9 +322,7 @@ class AjaxController extends BaseController
         $cmsApplication = Factory::getApplication();
 
         if (! Session::checkToken('get')) {
-            $cmsApplication->setHeader('Content-Type', 'application/json');
-            echo new JsonResponse(null, Text::_('JINVALID_TOKEN'), true);
-            $cmsApplication->close();
+            $this->sendSessionExpiredResponse($cmsApplication);
             return;
         }
 
@@ -394,9 +386,7 @@ class AjaxController extends BaseController
         $cmsApplication = Factory::getApplication();
 
         if (! Session::checkToken('get')) {
-            $cmsApplication->setHeader('Content-Type', 'application/json');
-            echo new JsonResponse(null, Text::_('JINVALID_TOKEN'), true);
-            $cmsApplication->close();
+            $this->sendSessionExpiredResponse($cmsApplication);
             return;
         }
 
@@ -427,6 +417,34 @@ class AjaxController extends BaseController
             echo new JsonResponse(null, Text::_('COM_HEALTHCHECKER_ERROR'), true);
         }
 
+        $cmsApplication->close();
+    }
+
+    /**
+     * Send the response for a request whose CSRF token is no longer valid
+     *
+     * The token is tied to the user's session, so a failed token check on these
+     * AJAX endpoints almost always means the session expired or was restarted
+     * after the report page was loaded. Rather than Joomla's generic
+     * "invalid token" text, return a message that tells the user to reload the
+     * page, plus a machine-readable `sessionExpired` flag so the report
+     * JavaScript can offer a reload button.
+     *
+     * Response format:
+     * {
+     *   "success": false,
+     *   "message": "Your session has expired...",
+     *   "data": { "sessionExpired": true }
+     * }
+     *
+     * @since   3.9.11
+     */
+    private function sendSessionExpiredResponse(CMSApplication $cmsApplication): void
+    {
+        $cmsApplication->setHeader('Content-Type', 'application/json');
+        echo new JsonResponse([
+            'sessionExpired' => true,
+        ], Text::_('COM_HEALTHCHECKER_AJAX_SESSION_EXPIRED'), true);
         $cmsApplication->close();
     }
 }
