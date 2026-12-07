@@ -927,6 +927,13 @@ class Uri
 {
     private static bool $mockSsl = false;
 
+    private static string $mockRoot = '';
+
+    public static function setMockRoot(string $root): void
+    {
+        self::$mockRoot = $root;
+    }
+
     public static function setMockSsl(bool $ssl): void
     {
         self::$mockSsl = $ssl;
@@ -954,7 +961,7 @@ class Uri
 
     public static function root(bool $pathonly = false, int $path = 0): string
     {
-        return $pathonly ? self::$mockRootPath : '';
+        return $pathonly ? self::$mockRootPath : self::$mockRoot;
     }
 
     public static function getInstance(string $uri = 'SERVER'): static
