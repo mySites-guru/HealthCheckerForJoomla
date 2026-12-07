@@ -194,7 +194,7 @@ export default defineConfig({
           name: 'What is Health Checker for Joomla?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Health Checker for Joomla is a free, GPL-licensed extension that performs over 124 automated health checks on your Joomla 5+ website. It analyzes security settings, performance configurations, SEO optimization, database health, user management, content quality, extensions, and system settings to provide instant diagnostic reports directly from your Joomla admin panel.'
+            text: 'Health Checker for Joomla is a free, GPL-licensed extension that performs over 130 automated health checks on your Joomla 5+ website. It analyzes security settings, performance configurations, SEO optimization, database health, user management, content quality, extensions, and system settings to provide instant diagnostic reports directly from your Joomla admin panel.'
           }
         },
         {

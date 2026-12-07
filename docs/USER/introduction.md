@@ -54,7 +54,7 @@ Results are **not stored** - each time you run the health check, you get fresh r
 
 ## Key Features
 
-### 133+ Health Checks
+### 130+ Health Checks
 Comprehensive coverage across all critical aspects of your Joomla site.
 
 ### Dashboard Widget
