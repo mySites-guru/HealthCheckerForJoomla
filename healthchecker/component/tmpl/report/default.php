@@ -56,6 +56,7 @@ $categoryUrl = Route::_('index.php?option=com_healthchecker&task=ajax.category&f
       data-text-explore="<?php echo htmlspecialchars(Text::_('COM_HEALTHCHECKER_REPORT_EXPLORE')); ?>"
       data-text-docs="<?php echo htmlspecialchars(Text::_('COM_HEALTHCHECKER_REPORT_DOCS')); ?>"
       data-text-session-expired="<?php echo htmlspecialchars(Text::_('COM_HEALTHCHECKER_AJAX_SESSION_EXPIRED')); ?>"
+      data-text-access-changed="<?php echo htmlspecialchars(Text::_('COM_HEALTHCHECKER_AJAX_SESSION_OR_ACCESS_CHANGED')); ?>"
       data-text-reload-page="<?php echo htmlspecialchars(Text::_('COM_HEALTHCHECKER_RELOAD_PAGE')); ?>">
 
     <?php if ($this->corePluginMissing): ?>

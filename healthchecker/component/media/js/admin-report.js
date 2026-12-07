@@ -51,37 +51,43 @@
                     throw new Error(translations.invalidResponse || 'Received an invalid response from the server.');
                 }
 
-                if (isSessionExpiredResponse(response, data)) {
-                    const sessionError = new Error(translations.sessionExpired || 'Your session has expired, so the health checks could not run. Reload the page to log in again.');
+                if (isSessionExpiredResponse(data)) {
+                    const sessionError = new Error(translations.sessionExpired || 'Your session has expired, so the health checks could not run. Reload the page to continue.');
                     sessionError.sessionExpired = true;
                     throw sessionError;
+                }
+
+                if (isJoomlaForbiddenResponse(response, data)) {
+                    const accessError = new Error(translations.sessionOrAccessChanged || 'Your session has expired or your access has changed. Reload the page to continue.');
+                    accessError.sessionExpired = true;
+                    throw accessError;
                 }
 
                 return data;
             }
 
             /**
-             * Detect a response that means the user's session is no longer valid.
-             *
-             * Two cases:
-             * - Our AjaxController rejected the CSRF token (the session was restarted after the
-             *   page loaded). It flags this with data.sessionExpired.
-             * - The session ended completely, so Joomla treated the request as a guest and routed it
-             *   to com_login, which answers any non-HTML request with a bare 403 error object
-             *   ({"error":true,"code":403,...}) before our component runs. Anyone who could open
-             *   this report already passed the component's permission check, so this 403 means the
-             *   login is gone. Reloading shows the real state either way (login form or access error).
-             *
-             * Permission errors from our own controller come back in the JsonResponse shape
-             * ({"success":false,...}) and are not treated as an expired session.
+             * Detect the explicit session-expired flag set by AjaxController when it rejects the
+             * CSRF token (the session was restarted after the page loaded).
              */
-            function isSessionExpiredResponse(response, data) {
+            function isSessionExpiredResponse(data) {
+                return !!data && typeof data === 'object'
+                    && data.success === false && !!data.data && data.data.sessionExpired === true;
+            }
+
+            /**
+             * Detect a bare Joomla error object with a 403, such as {"error":true,"code":403,...}.
+             *
+             * Joomla produces this before our component runs, in two different situations that
+             * look identical to the browser: the session ended and the request was routed to
+             * com_login as a guest, or the user is still logged in but core.manage was denied
+             * (ComponentDispatcher::checkAccess). So the message stays neutral. Permission errors
+             * from our own controller use the JsonResponse shape ({"success":false,...}) and are
+             * not matched here.
+             */
+            function isJoomlaForbiddenResponse(response, data) {
                 if (!data || typeof data !== 'object') {
                     return false;
-                }
-
-                if (data.success === false && data.data && data.data.sessionExpired === true) {
-                    return true;
                 }
 
                 const isJoomlaErrorObject = data.error === true && !Object.prototype.hasOwnProperty.call(data, 'success');
@@ -845,7 +851,8 @@
                 viewDocs: form.dataset.textViewDocs || 'View Documentation',
                 explore: form.dataset.textExplore || 'Explore',
                 docs: form.dataset.textDocs || 'Docs',
-                sessionExpired: form.dataset.textSessionExpired || 'Your session has expired, so the health checks could not run. Reload the page to log in again.',
+                sessionExpired: form.dataset.textSessionExpired || 'Your session has expired, so the health checks could not run. Reload the page to continue.',
+                sessionOrAccessChanged: form.dataset.textAccessChanged || 'Your session has expired or your access has changed. Reload the page to continue.',
                 reloadPage: form.dataset.textReloadPage || 'Reload page'
             }
         });

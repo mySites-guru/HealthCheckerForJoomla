@@ -188,7 +188,7 @@ class AjaxControllerTest extends TestCase
     }
 
     #[DataProvider('ajaxTaskProvider')]
-    public function testUnauthorizedUserStillGetsPermissionDeniedResponse(string $task): void
+    public function testControllerPermissionBranchReturnsPermissionDeniedForUnauthorizedUser(string $task): void
     {
         $this->cmsApplication->setIdentity(new User(1));
 
