@@ -8,10 +8,10 @@
   },
   "require-dev": {
     "phpstan/extension-installer": "^1.4.3",
-    "phpstan/phpstan": "^2.1.33",
+    "phpstan/phpstan": "~2.1.40",
     "phpunit/phpunit": "^10.5",
-    "rector/rector": "^2.3.1",
-    "symplify/easy-coding-standard": "^13.0.4"
+    "rector/rector": "~2.3.1",
+    "symplify/easy-coding-standard": "~13.0.4"
   },
   "autoload": {
     "psr-4": {
