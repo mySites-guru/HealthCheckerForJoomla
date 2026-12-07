@@ -80,7 +80,7 @@ The main component provides:
 
 ### Core Plugin (plg\_healthchecker\_core)
 
-Contains 129 health checks organized in 8+ categories.
+Contains 136 health checks organized in 8+ categories.
 
 **Location**: `plugins/healthchecker/core/`
 

@@ -529,7 +529,7 @@ final readonly class ProviderMetadata
 * `description` - Brief description
 * `url` - Website URL
 * `icon` - FontAwesome icon class
-* `logoUrl` - Path to logo image
+* `logoUrl` - Path to logo image (site-relative paths are resolved against the Joomla site root)
 * `version` - Extension version
 
 ### HealthCategory
@@ -4313,7 +4313,7 @@ Ready to build your first health check plugin? Continue to [Quick Start](/develo
 For complete working examples, see:
 
 * **Example Plugin** - `plugins/healthchecker/example/` (included with Health Checker)
-* **Core Plugin** - `plugins/healthchecker/core/` (129 production examples)
+* **Core Plugin** - `plugins/healthchecker/core/` (136 production examples)
 * **Akeeba Integrations** - `plugins/healthchecker/akeebabackup/` and `akeebaadmintools/`
 
 ---
@@ -4541,7 +4541,7 @@ This demonstrates:
 
 ### Core Plugin
 
-The core plugin at `plugins/healthchecker/core/` contains 129 production-ready checks showing:
+The core plugin at `plugins/healthchecker/core/` contains 136 production-ready checks showing:
 
 * All check patterns
 * Best practices
@@ -6112,15 +6112,15 @@ This page provides a complete reference of all health checks included in Health 
 ## Categories
 
 * [Content Quality](#content-quality) (11 checks)
-* [Database](#database) (18 checks)
-* [Extensions](#extensions) (14 checks)
+* [Database](#database) (17 checks)
+* [Extensions](#extensions) (17 checks)
 * [Performance](#performance) (10 checks)
 * [Security](#security) (21 checks)
 * [SEO](#seo) (12 checks)
-* [System & Hosting](#system-hosting) (34 checks)
+* [System & Hosting](#system-hosting) (36 checks)
 * [Users](#users) (12 checks)
 
-**Note:** The core plugin provides **129 checks** across these 8 categories. Additional plugins may add more checks.
+**Note:** The core plugin provides **136 checks** across these 8 categories. Additional plugins may add more checks.
 
 ***
 
@@ -6279,6 +6279,7 @@ Checks for server configuration, PHP settings, and required extensions.
 | **EXIF Extension** | EXIF installed | EXIF missing (image metadata unavailable) | - |
 | **Failed Tasks** | No failed scheduled tasks | Some tasks failing | Critical tasks failing repeatedly |
 | **FileInfo Extension** | FileInfo installed | - | FileInfo missing |
+| **Filesystem - Local Folders** | All configured Media Manager folders exist and are writable | Folder not writable or outside open\_basedir | Configured folder missing or not readable |
 | **GD or Imagick** | Image library installed | - | No image library available |
 | **Intl Extension** | Intl extension installed | Intl missing (i18n issues) | - |
 | **JSON Extension** | JSON installed | - | JSON extension missing |
@@ -6301,6 +6302,7 @@ Checks for server configuration, PHP settings, and required extensions.
 | **Realpath Cache** | Adequate realpath cache | Cache too small | - |
 | **Server Time** | Server time matches expected timezone | Time offset detected | Major time difference (>1 hour) |
 | **Session Save Path** | Session save path writable | Session path not writable | - |
+| **Site Root Path (JPATH\_ROOT)** | Absolute path to the Joomla site root | Path does not look like the Joomla root, or blocked by open\_basedir | Empty, filesystem root (`/`), relative, or missing |
 | **SimpleXML Extension** | SimpleXML installed | - | SimpleXML missing |
 | **Temp Directory** | Temp directory writable | Temp directory issues | Temp directory not writable |
 | **upload\_max\_filesize** | ≥64MB | 2-64MB | <2MB |
@@ -6436,7 +6438,7 @@ The main component provides:
 
 ### Core Plugin (plg\_healthchecker\_core)
 
-Contains 129 health checks organized in 8+ categories.
+Contains 136 health checks organized in 8+ categories.
 
 **Location**: `plugins/healthchecker/core/`
 
@@ -6650,7 +6652,7 @@ Results are **not stored** - each time you run the health check, you get fresh r
 
 ## Key Features
 
-### 133+ Health Checks
+### 130+ Health Checks
 
 Comprehensive coverage across all critical aspects of your Joomla site.
 
@@ -6934,7 +6936,7 @@ The plugin configuration is organized into 8 category fieldsets, matching the He
 * **Performance Checks** - Caching, compression, optimization (11 checks)
 * **Security Checks** - SSL, permissions, authentication (22 checks)
 * **SEO Checks** - Meta tags, URLs, sitemaps (11 checks)
-* **System & Hosting Checks** - PHP, server, resources (34 checks)
+* **System & Hosting Checks** - PHP, server, resources (36 checks)
 * **Users Checks** - Accounts, permissions, activity (12 checks)
 
 ### Disabling Individual Checks
@@ -6964,7 +6966,7 @@ To disable all checks in a category:
 
 If you haven't configured any checks:
 
-* All 129 core checks will run
+* All 136 core checks will run
 * This is the recommended starting point for most sites
 * You can disable checks as needed after reviewing initial results
 
@@ -7046,7 +7048,7 @@ Disabled checks are **completely skipped** during execution:
 
 This improves performance, especially if you disable many checks.
 
-**Example:** If you disable 20 checks out of 129, the health check will execute faster because those 20 checks are never instantiated or executed.
+**Example:** If you disable 20 checks out of 136, the health check will execute faster because those 20 checks are never instantiated or executed.
 
 ## Dashboard Module
 
@@ -7853,6 +7855,8 @@ logoUrl: 'https://yoursite.com/images/logo.svg'
 // Media folder
 logoUrl: 'media/plg_healthchecker_yourplugin/logo.svg'
 ```
+
+Paths without a scheme (with or without a leading `/`) are resolved against the Joomla site root, so logos keep working when Joomla is installed in a subdirectory such as `http://localhost/mysite/`. Absolute URLs (`https://...`, `data:...`) and protocol-relative URLs (`//cdn...`) are used unchanged. The same applies to the `logoUrl` of a `HealthCategory`.
 
 ### version (optional)
 
@@ -9674,7 +9678,7 @@ Identifies articles without unique descriptions.
 ---
 url: /docs/checks/system.md
 description: >-
-  33 system and hosting health checks for Joomla: PHP version, memory limits,
+  36 system and hosting health checks for Joomla: PHP version, memory limits,
   disk space, server configuration, and more.
 ---
 
@@ -9682,7 +9686,7 @@ description: >-
 
 System and hosting checks examine your PHP environment, server configuration, and hosting infrastructure. These form the foundation of a healthy Joomla site.
 
-**Total checks in this category: 34**
+**Total checks in this category: 36**
 
 ## PHP Configuration (8 checks)
 
@@ -9864,7 +9868,7 @@ Verifies MIME type detection.
 
 **Why it matters**: Helps prevent malicious file uploads by detecting true file types.
 
-## Server Environment (7 checks)
+## Server Environment (10 checks)
 
 ### Disk Space Available
 
@@ -9886,6 +9890,28 @@ Verifies all core Joomla root-level directories exist. These are the directories
 **Why it matters**: After site migrations (e.g., Akeeba Backup restores), core directories like `/images` can be missing. This causes errors on Joomla's System Information page and can break media management, extension installation, and template rendering.
 
 **Directories checked**: `administrator/components`, `administrator/language`, `administrator/manifests`, `administrator/modules`, `administrator/templates`, `components`, `images`, `language`, `libraries`, `media`, `media/cache`, `modules`, `plugins`, `templates`
+
+### Site Root Path (JPATH\_ROOT)
+
+Verifies that Joomla's `JPATH_ROOT` constant points at your real site folder (for example `/var/www/example.com/public_html`).
+
+* **Good**: An absolute path to an existing directory containing `includes/defines.php`, `libraries/bootstrap.php` and (when it lives in the site root) `configuration.php`
+* **Warning**: The directory exists but is missing some of those files, so it may not be the real site root; or `open_basedir` prevents it from being inspected
+* **Critical**: `JPATH_ROOT` is empty, is the filesystem root (`/` or a bare drive such as `C:\`), is a relative path, or does not exist
+
+**Why it matters**: Nearly every file path in Joomla is built from `JPATH_ROOT`. Joomla works `JPATH_ROOT` out from the location of its own files, not from `getcwd()`, so it ends up empty or set to `/` when Joomla is installed directly in the root of the filesystem (or of a chroot). Files are then read from and written to the wrong place, and things fail in unexpected ways. If this check fails, move the site into a subdirectory, or define the path constants in a custom `defines.php`.
+
+### Filesystem - Local Folders
+
+Reads the folders configured in the **FileSystem - Local** plugin (the folders the Media Manager browses; the default is `images` on Joomla 5.0 to 5.2 and `images` and `files` from Joomla 5.3) and verifies each one exists and is readable and writable.
+
+* **Good**: Every configured folder exists and is readable and writable. Also reported when there is nothing to verify (plugin not installed, disabled, or no folders configured; the Media Manager Thumbnails check covers those).
+* **Warning**: A folder exists but is not writable, or cannot be verified because it is outside `open_basedir`
+* **Critical**: A configured folder does not exist or is not readable (lists which ones)
+
+**Why it matters**: The plugin does not check that its folders exist. After a migration or clean-up, a missing folder makes the Media Manager throw errors instead of listing media, and a non-writable folder makes uploads fail.
+
+**How to fix**: Create the missing folder (or fix its permissions), or remove it in System → Plugins → FileSystem - Local.
 
 ### Temp Directory Writable
 
@@ -10223,7 +10249,7 @@ description: >-
 
 # Understanding Health Checks
 
-Health Checker for Joomla provides comprehensive monitoring across 8+ categories, with 129 built-in checks designed to identify potential issues before they become problems.
+Health Checker for Joomla provides comprehensive monitoring across 8+ categories, with 136 built-in checks designed to identify potential issues before they become problems.
 
 ## What Are Health Checks?
 
@@ -10333,7 +10359,7 @@ Health checks can come from different providers:
 
 ### Core Provider
 
-The built-in provider that ships with Health Checker. Includes 129 checks across the 8 categories.
+The built-in provider that ships with Health Checker. Includes 136 checks across the 8 categories.
 
 ### Third-Party Providers
 

@@ -18,15 +18,15 @@ This page provides a complete reference of all health checks included in Health 
 ## Categories
 
 * [Content Quality](#content-quality) (11 checks)
-* [Database](#database) (18 checks)
-* [Extensions](#extensions) (14 checks)
+* [Database](#database) (17 checks)
+* [Extensions](#extensions) (17 checks)
 * [Performance](#performance) (10 checks)
 * [Security](#security) (21 checks)
 * [SEO](#seo) (12 checks)
-* [System & Hosting](#system-hosting) (34 checks)
+* [System & Hosting](#system-hosting) (36 checks)
 * [Users](#users) (12 checks)
 
-**Note:** The core plugin provides **129 checks** across these 8 categories. Additional plugins may add more checks.
+**Note:** The core plugin provides **136 checks** across these 8 categories. Additional plugins may add more checks.
 
 ***
 
@@ -185,6 +185,7 @@ Checks for server configuration, PHP settings, and required extensions.
 | **EXIF Extension** | EXIF installed | EXIF missing (image metadata unavailable) | - |
 | **Failed Tasks** | No failed scheduled tasks | Some tasks failing | Critical tasks failing repeatedly |
 | **FileInfo Extension** | FileInfo installed | - | FileInfo missing |
+| **Filesystem - Local Folders** | All configured Media Manager folders exist and are writable | Folder not writable or outside open\_basedir | Configured folder missing or not readable |
 | **GD or Imagick** | Image library installed | - | No image library available |
 | **Intl Extension** | Intl extension installed | Intl missing (i18n issues) | - |
 | **JSON Extension** | JSON installed | - | JSON extension missing |
@@ -207,6 +208,7 @@ Checks for server configuration, PHP settings, and required extensions.
 | **Realpath Cache** | Adequate realpath cache | Cache too small | - |
 | **Server Time** | Server time matches expected timezone | Time offset detected | Major time difference (>1 hour) |
 | **Session Save Path** | Session save path writable | Session path not writable | - |
+| **Site Root Path (JPATH\_ROOT)** | Absolute path to the Joomla site root | Path does not look like the Joomla root, or blocked by open\_basedir | Empty, filesystem root (`/`), relative, or missing |
 | **SimpleXML Extension** | SimpleXML installed | - | SimpleXML missing |
 | **Temp Directory** | Temp directory writable | Temp directory issues | Temp directory not writable |
 | **upload\_max\_filesize** | ≥64MB | 2-64MB | <2MB |

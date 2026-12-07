@@ -141,6 +141,8 @@ logoUrl: 'https://yoursite.com/images/logo.svg'
 logoUrl: 'media/plg_healthchecker_yourplugin/logo.svg'
 ```
 
+Paths without a scheme (with or without a leading `/`) are resolved against the Joomla site root, so logos keep working when Joomla is installed in a subdirectory such as `http://localhost/mysite/`. Absolute URLs (`https://...`, `data:...`) and protocol-relative URLs (`//cdn...`) are used unchanged. The same applies to the `logoUrl` of a `HealthCategory`.
+
 ### version (optional)
 
 Your extension version number.

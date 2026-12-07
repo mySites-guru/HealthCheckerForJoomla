@@ -323,7 +323,7 @@ final readonly class ProviderMetadata
 * `description` - Brief description
 * `url` - Website URL
 * `icon` - FontAwesome icon class
-* `logoUrl` - Path to logo image
+* `logoUrl` - Path to logo image (site-relative paths are resolved against the Joomla site root)
 * `version` - Extension version
 
 ### HealthCategory

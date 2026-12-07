@@ -37,7 +37,7 @@ The plugin configuration is organized into 8 category fieldsets, matching the He
 * **Performance Checks** - Caching, compression, optimization (11 checks)
 * **Security Checks** - SSL, permissions, authentication (22 checks)
 * **SEO Checks** - Meta tags, URLs, sitemaps (11 checks)
-* **System & Hosting Checks** - PHP, server, resources (34 checks)
+* **System & Hosting Checks** - PHP, server, resources (36 checks)
 * **Users Checks** - Accounts, permissions, activity (12 checks)
 
 ### Disabling Individual Checks
@@ -67,7 +67,7 @@ To disable all checks in a category:
 
 If you haven't configured any checks:
 
-* All 129 core checks will run
+* All 136 core checks will run
 * This is the recommended starting point for most sites
 * You can disable checks as needed after reviewing initial results
 
@@ -149,7 +149,7 @@ Disabled checks are **completely skipped** during execution:
 
 This improves performance, especially if you disable many checks.
 
-**Example:** If you disable 20 checks out of 129, the health check will execute faster because those 20 checks are never instantiated or executed.
+**Example:** If you disable 20 checks out of 136, the health check will execute faster because those 20 checks are never instantiated or executed.
 
 ## Dashboard Module
 
