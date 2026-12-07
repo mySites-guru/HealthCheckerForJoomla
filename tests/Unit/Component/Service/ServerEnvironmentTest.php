@@ -42,13 +42,14 @@ class ServerEnvironmentTest extends TestCase
     {
         return [
             'IIS 10' => ['Microsoft-IIS/10.0', 'cgi-fcgi', WebServer::Iis],
-            'IIS Express' => ['Microsoft-IIS/10.0 IIS Express', 'cgi-fcgi', WebServer::Iis],
+            'IIS 10 with IIS Express suffix' => ['Microsoft-IIS/10.0 IIS Express', 'cgi-fcgi', WebServer::Iis],
             'Apache' => ['Apache/2.4.58 (Ubuntu)', 'fpm-fcgi', WebServer::Apache],
             'Apache on Windows' => ['Apache/2.4.58 (Win64) PHP/8.3.0', 'apache2handler', WebServer::Apache],
             'nginx' => ['nginx/1.25.3', 'fpm-fcgi', WebServer::Nginx],
             'OpenResty' => ['openresty/1.21.4.1', 'fpm-fcgi', WebServer::Nginx],
             'LiteSpeed' => ['LiteSpeed', 'litespeed', WebServer::LiteSpeed],
             'Caddy' => ['Caddy', 'frankenphp', WebServer::Caddy],
+            'FrankenPHP' => ['FrankenPHP', 'frankenphp', WebServer::Caddy],
             'SAPI fallback apache2handler' => ['', 'apache2handler', WebServer::Apache],
             'SAPI fallback litespeed' => ['', 'litespeed', WebServer::LiteSpeed],
             'SAPI fallback frankenphp' => ['', 'frankenphp', WebServer::Caddy],
@@ -58,11 +59,11 @@ class ServerEnvironmentTest extends TestCase
     }
 
     #[DataProvider('serverSoftwareProvider')]
-    public function testDetectsWebServer(string $serverSoftware, string $sapi, WebServer $expected): void
+    public function testDetectsWebServer(string $serverSoftware, string $sapi, WebServer $webServer): void
     {
         $serverEnvironment = new ServerEnvironment('Linux', $serverSoftware, $sapi);
 
-        $this->assertSame($expected, $serverEnvironment->getWebServer());
+        $this->assertSame($webServer, $serverEnvironment->getWebServer());
     }
 
     public function testWindowsIisEnvironment(): void

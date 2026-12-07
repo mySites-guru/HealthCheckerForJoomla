@@ -26,7 +26,9 @@ class HtaccessProtectionCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->htaccessProtectionCheck = new HtaccessProtectionCheck();
-        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'));
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'),
+        );
 
         $this->htaccessPath = JPATH_ROOT . '/.htaccess';
 
@@ -352,18 +354,25 @@ HTACCESS;
     {
         // A present .htaccess must not count as protection on IIS
         file_put_contents($this->htaccessPath, "RewriteEngine On\n");
-        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
-        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS', $healthCheckResult->description);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS',
+            $healthCheckResult->description,
+        );
     }
 
     public function testIisWarnsWhenWebConfigEmpty(): void
     {
         file_put_contents($this->webConfigPath(), '');
-        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
@@ -382,7 +391,9 @@ HTACCESS;
     </system.webServer>
 </configuration>
 XML);
-        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
@@ -390,10 +401,27 @@ XML);
         $this->assertStringContainsString('HTACCESS_PROTECTION_WARNING_IIS_3', $healthCheckResult->description);
     }
 
+    public function testIisRecognisesRuleElementFollowedByNewline(): void
+    {
+        file_put_contents(
+            $this->webConfigPath(),
+            "<configuration><system.webServer><rewrite><rules>\n<rule\n    name=\"Joomla\">\n</rule></rules></rewrite></system.webServer></configuration>",
+        );
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
     public function testIisGoodWithRecommendationWhenRewriteRulesButNoRequestFiltering(): void
     {
         file_put_contents($this->webConfigPath(), $this->joomlaWebConfig(''));
-        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
@@ -414,12 +442,17 @@ XML);
         </security>
 XML;
         file_put_contents($this->webConfigPath(), $this->joomlaWebConfig($requestFiltering));
-        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
-        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS', $healthCheckResult->description);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS',
+            $healthCheckResult->description,
+        );
     }
 
     public function testApacheIgnoresWebConfig(): void
@@ -430,13 +463,18 @@ XML;
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
-        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING', $healthCheckResult->description);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING',
+            $healthCheckResult->description,
+        );
     }
 
     public function testNginxReportsNotApplicable(): void
     {
         file_put_contents($this->htaccessPath, "RewriteEngine On\n");
-        $this->htaccessProtectionCheck->setServerEnvironment(new ServerEnvironment('Linux', 'nginx/1.25.3', 'fpm-fcgi'));
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'nginx/1.25.3', 'fpm-fcgi'),
+        );
 
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
@@ -451,7 +489,10 @@ XML;
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
-        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING', $healthCheckResult->description);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING',
+            $healthCheckResult->description,
+        );
     }
 
     private function webConfigPath(): string

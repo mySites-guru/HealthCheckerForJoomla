@@ -28,7 +28,9 @@ class ConfigurationPhpPermissionsCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->configurationPhpPermissionsCheck = new ConfigurationPhpPermissionsCheck();
-        $this->configurationPhpPermissionsCheck->setServerEnvironment(new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'));
+        $this->configurationPhpPermissionsCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'),
+        );
 
         // Ensure JPATH_ROOT exists for testing
         if (! is_dir(JPATH_ROOT)) {
@@ -265,7 +267,9 @@ class ConfigurationPhpPermissionsCheckTest extends TestCase
         file_put_contents($configPath, '<?php // test config');
         // 0444 is what a read-only file reports on NTFS; it must not trigger a warning
         chmod($configPath, 0444);
-        $this->configurationPhpPermissionsCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->configurationPhpPermissionsCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->configurationPhpPermissionsCheck->run();
 
@@ -278,7 +282,9 @@ class ConfigurationPhpPermissionsCheckTest extends TestCase
 
     public function testWindowsStillReportsMissingConfigFile(): void
     {
-        $this->configurationPhpPermissionsCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->configurationPhpPermissionsCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->configurationPhpPermissionsCheck->run();
 

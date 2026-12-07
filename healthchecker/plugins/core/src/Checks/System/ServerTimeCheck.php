@@ -141,7 +141,7 @@ final class ServerTimeCheck extends AbstractHealthCheck
         if ($diffSeconds > self::CRITICAL_THRESHOLD_SECONDS) {
             return $this->critical(
                 Text::sprintf(
-                    'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_CRITICAL' . $this->getLanguageKeySuffix(),
+                    $this->isWindows() ? 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_CRITICAL_WINDOWS' : 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_CRITICAL',
                     $this->formatTimeDiff($diffSeconds),
                     $serverTimeLocal,
                     $externalTimeLocal,
@@ -154,7 +154,7 @@ final class ServerTimeCheck extends AbstractHealthCheck
         if ($diffSeconds > self::WARNING_THRESHOLD_SECONDS) {
             return $this->warning(
                 Text::sprintf(
-                    'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING' . $this->getLanguageKeySuffix(),
+                    $this->isWindows() ? 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING_WINDOWS' : 'COM_HEALTHCHECKER_CHECK_SYSTEM_SERVER_TIME_WARNING',
                     $this->formatTimeDiff($diffSeconds),
                     $serverTimeLocal,
                     $externalTimeLocal,
@@ -175,17 +175,17 @@ final class ServerTimeCheck extends AbstractHealthCheck
     }
 
     /**
-     * Get the language key suffix for OS-specific time synchronisation advice.
+     * Whether to show the OS-specific time synchronisation advice for Windows.
      *
      * Windows does not use an NTP daemon; its clock is kept by the Windows Time
      * service, so the advice points at w32tm instead.
      *
-     * @return string '_WINDOWS' on Windows, '' elsewhere
+     * @return bool True on Windows
      */
-    private function getLanguageKeySuffix(): string
+    private function isWindows(): bool
     {
         return $this->getServerEnvironment()
-            ->isWindows() ? '_WINDOWS' : '';
+            ->isWindows();
     }
 
     /**

@@ -101,7 +101,10 @@ final class HtaccessProtectionCheck extends AbstractHealthCheck
 
         if (! $webServer->readsHtaccess()) {
             return $this->good(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_NO_HTACCESS', $webServer->getLabel()),
+                Text::sprintf(
+                    'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_NO_HTACCESS',
+                    $webServer->getLabel(),
+                ),
             );
         }
 
@@ -173,10 +176,10 @@ final class HtaccessProtectionCheck extends AbstractHealthCheck
         }
 
         // Ignore commented-out sections so a disabled rule set is not reported as protection
-        $webConfigContent = (string) preg_replace('/<!--.*?-->/s', '', $webConfigContent);
+        $webConfigContent = preg_replace('/<!--.*?-->/s', '', $webConfigContent) ?? $webConfigContent;
 
         $hasRewriteRules = stripos($webConfigContent, '<rewrite') !== false
-            && stripos($webConfigContent, '<rule ') !== false;
+            && preg_match('/<rule[\s>]/i', $webConfigContent) === 1;
 
         if (! $hasRewriteRules) {
             return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_3'));

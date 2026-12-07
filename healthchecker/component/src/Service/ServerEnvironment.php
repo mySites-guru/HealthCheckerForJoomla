@@ -50,8 +50,7 @@ final class ServerEnvironment
         private readonly string $osFamily,
         private readonly string $serverSoftware = '',
         private readonly string $sapi = '',
-    ) {
-    }
+    ) {}
 
     /**
      * Build an instance describing the current request's environment.
@@ -136,6 +135,30 @@ final class ServerEnvironment
     }
 
     /**
+     * Describe the SMTP relay PHP mail() uses on Windows, from php.ini.
+     *
+     * Windows has no local sendmail, so mail() connects to the php.ini SMTP host and
+     * port. An empty host or a loopback default (localhost, 127.0.0.1, ::1) counts as
+     * not configured, because it only works when a mail server runs on the same machine.
+     *
+     * @return array{host: string, port: string, configured: bool} Host and port (defaults filled in) and
+     *                                                              whether a non-loopback relay is set
+     *
+     * @since 3.9.11
+     */
+    public function getPhpMailRelay(): array
+    {
+        $host = trim((string) ini_get('SMTP'));
+        $port = trim((string) ini_get('smtp_port'));
+
+        return [
+            'host' => $host !== '' ? $host : 'localhost',
+            'port' => $port !== '' ? $port : '25',
+            'configured' => ! in_array(strtolower($host), ['', 'localhost', '127.0.0.1', '::1', '[::1]'], true),
+        ];
+    }
+
+    /**
      * Detect the web server from SERVER_SOFTWARE, falling back to the SAPI.
      *
      * LiteSpeed is matched before Apache because LiteSpeed can be configured to
@@ -148,7 +171,7 @@ final class ServerEnvironment
         $software = strtolower($this->serverSoftware);
 
         if ($software !== '') {
-            if (str_contains($software, 'microsoft-iis') || str_contains($software, 'iis express')) {
+            if (str_contains($software, 'microsoft-iis')) {
                 return WebServer::Iis;
             }
 

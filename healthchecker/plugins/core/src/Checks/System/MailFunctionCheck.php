@@ -24,14 +24,15 @@ declare(strict_types=1);
  * RESULT MEANINGS:
  *
  * GOOD: The configured mail method is available. For mail(), the function exists
- * and is not disabled. For SMTP, Joomla is configured to use external SMTP. For
+ * and is not disabled (on Windows, the php.ini SMTP relay must also name a real host). For SMTP, Joomla is configured to use external SMTP. For
  * sendmail, the configured path is executable.
  *
  * WARNING: For sendmail configuration, the sendmail binary path may not be executable.
  * Verify the path in Global Configuration and ensure proper permissions.
- * On Windows, also returned when PHP mail() is used: Windows has no local sendmail,
- * so mail() relays through the SMTP host and port set in php.ini (localhost:25 by
- * default), which usually is not configured. Switching Joomla to SMTP is advised.
+ * On Windows, also returned when PHP mail() is used and the php.ini SMTP host is empty
+ * or a loopback default (localhost, 127.0.0.1, ::1): Windows has no local sendmail, so
+ * mail() relays through that host and port, which usually has nothing listening.
+ * Switching Joomla to SMTP is advised.
  *
  * CRITICAL: Joomla is configured to use PHP mail() but the function is either not
  * available or has been disabled in php.ini. Email sending will fail completely
@@ -106,16 +107,24 @@ final class MailFunctionCheck extends AbstractHealthCheck
             // Windows has no local sendmail: mail() relays through the php.ini SMTP host,
             // which defaults to localhost:25 and usually has nothing listening.
             if ($this->getServerEnvironment()->isWindows()) {
-                $smtpHost = (string) ini_get('SMTP');
-                $smtpPort = (string) ini_get('smtp_port');
+                $relay = $this->getServerEnvironment()
+                    ->getPhpMailRelay();
 
-                return $this->warning(
-                    Text::sprintf(
-                        'COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_WARNING_WINDOWS',
-                        $smtpHost !== '' ? $smtpHost : 'localhost',
-                        $smtpPort !== '' ? $smtpPort : '25',
-                    ),
-                );
+                return $relay['configured']
+                    ? $this->good(
+                        Text::sprintf(
+                            'COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_GOOD_WINDOWS',
+                            $relay['host'],
+                            $relay['port'],
+                        ),
+                    )
+                    : $this->warning(
+                        Text::sprintf(
+                            'COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_WARNING_WINDOWS',
+                            $relay['host'],
+                            $relay['port'],
+                        ),
+                    );
             }
 
             return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_GOOD'));

@@ -26,7 +26,9 @@ class MailFunctionCheckTest extends TestCase
     protected function setUp(): void
     {
         $this->mailFunctionCheck = new MailFunctionCheck();
-        $this->mailFunctionCheck->setServerEnvironment(new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'));
+        $this->mailFunctionCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'),
+        );
     }
 
     protected function tearDown(): void
@@ -353,19 +355,55 @@ class MailFunctionCheckTest extends TestCase
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
     }
 
-    public function testPhpMailWarnsOnWindows(): void
+    public function testPhpMailWarnsOnWindowsWithLoopbackRelay(): void
     {
         if (! \function_exists('mail') || str_contains((string) ini_get('disable_functions'), 'mail')) {
             $this->markTestSkipped('mail() is not available in this environment');
         }
 
-        $this->setupApplicationWithMailer('mail');
-        $this->mailFunctionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $originalSmtp = (string) ini_get('SMTP');
+        ini_set('SMTP', 'localhost');
 
-        $healthCheckResult = $this->mailFunctionCheck->run();
+        try {
+            $this->setupApplicationWithMailer('mail');
+            $this->mailFunctionCheck->setServerEnvironment(
+                new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+            );
+
+            $healthCheckResult = $this->mailFunctionCheck->run();
+        } finally {
+            ini_set('SMTP', $originalSmtp);
+        }
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
-        $this->assertSame('COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_WARNING_WINDOWS', $healthCheckResult->description);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_WARNING_WINDOWS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testPhpMailIsGoodOnWindowsWithConfiguredRelay(): void
+    {
+        if (! \function_exists('mail') || str_contains((string) ini_get('disable_functions'), 'mail')) {
+            $this->markTestSkipped('mail() is not available in this environment');
+        }
+
+        $originalSmtp = (string) ini_get('SMTP');
+        ini_set('SMTP', 'smtp.example.com');
+
+        try {
+            $this->setupApplicationWithMailer('mail');
+            $this->mailFunctionCheck->setServerEnvironment(
+                new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+            );
+
+            $healthCheckResult = $this->mailFunctionCheck->run();
+        } finally {
+            ini_set('SMTP', $originalSmtp);
+        }
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SYSTEM_MAIL_FUNCTION_GOOD_WINDOWS', $healthCheckResult->description);
     }
 
     public function testPhpMailIsGoodOnLinux(): void
@@ -385,7 +423,9 @@ class MailFunctionCheckTest extends TestCase
     public function testSmtpIsGoodOnWindows(): void
     {
         $this->setupApplicationWithMailer('smtp');
-        $this->mailFunctionCheck->setServerEnvironment(new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'));
+        $this->mailFunctionCheck->setServerEnvironment(
+            new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi'),
+        );
 
         $healthCheckResult = $this->mailFunctionCheck->run();
 
