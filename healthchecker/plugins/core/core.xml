@@ -748,6 +748,28 @@
                 </field>
 
                 <field
+                    name="check_system_site_root_path"
+                    type="radio"
+                    label="PLG_HEALTHCHECKER_CORE_CHECK_SYSTEM_SITE_ROOT_PATH_TITLE"
+                    class="btn-group btn-group-yesno"
+                    default="1"
+                >
+                    <option value="1">JENABLED</option>
+                    <option value="0">JDISABLED</option>
+                </field>
+                <field
+                    name="export_system_site_root_path"
+                    type="list"
+                    label="PLG_HEALTHCHECKER_CORE_EXPORT_VISIBILITY"
+                    default="always"
+                    class="form-select-sm"
+                >
+                    <option value="always">PLG_HEALTHCHECKER_CORE_EXPORT_ALWAYS</option>
+                    <option value="issues">PLG_HEALTHCHECKER_CORE_EXPORT_ISSUES_ONLY</option>
+                    <option value="never">PLG_HEALTHCHECKER_CORE_EXPORT_NEVER</option>
+                </field>
+
+                <field
                     name="check_system_temp_directory"
                     type="radio"
                     label="PLG_HEALTHCHECKER_CORE_CHECK_SYSTEM_TEMP_DIRECTORY_TITLE"
