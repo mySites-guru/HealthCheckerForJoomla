@@ -6,13 +6,13 @@
         <element>pkg_healthchecker</element>
         <type>package</type>
         <client>site</client>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/pkg_healthchecker-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/pkg_healthchecker-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>ff636e3ba376816f4f20dee84b06a25b5bf8e0bb0946169f69f9e625b7608cc7786a806661d41c1150d67fb21de8fa6fffdf1cdd221c2b1e524b6de32c87861a</sha512>
+        <sha512>55f017469eaadcc9bf9cac52beb175b8cdc189f0aa72e52c7854c4eaaf63160c4d3df74130d9315e98ab9835884cf9b1dadda426c59f75bb70fc71b146441efa</sha512>
         <tags>
             <tag>stable</tag>
         </tags>

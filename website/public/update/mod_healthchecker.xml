@@ -6,13 +6,13 @@
         <element>mod_healthchecker</element>
         <type>module</type>
         <client>administrator</client>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/mod_healthchecker-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/mod_healthchecker-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>c52e407323137028a4956c111c3b4ab24f01df63790bb5642590ce76756cecf11382e00f98c618022a6d65d33dd1ae1dc7cd910a7dfc3aa47cf639de05054db1</sha512>
+        <sha512>1e44015ae39eab2ac551550e5c857eebd226ff2b77f84f9e5189881b0fce8d76c1db993d0e475c889b320e88dea473667062e2761485770b550d9cc0ed81e9b9</sha512>
         <tags>
             <tag>stable</tag>
         </tags>

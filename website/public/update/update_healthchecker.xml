@@ -7,13 +7,13 @@
         <element>com_healthchecker</element>
         <type>component</type>
         <client>administrator</client>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/com_healthchecker-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/com_healthchecker-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>0508e9757b6bb25238bf502dd0d0d1573623b66808a40688d55c4148dcf7256e5be633730396631d39983f0794add40dcbbd8200240011c05dc8363c573a8679</sha512>
+        <sha512>cd260b279fb0d096528bad182f79eb74ce464cd7c3738873ed1fead6a02b1b96a6434d440a713544f7fe05cde79b0be487936967ad3982b254ad15ae5ebe7876</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
@@ -30,13 +30,13 @@
         <element>mod_healthchecker</element>
         <type>module</type>
         <client>administrator</client>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/mod_healthchecker-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/mod_healthchecker-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>c52e407323137028a4956c111c3b4ab24f01df63790bb5642590ce76756cecf11382e00f98c618022a6d65d33dd1ae1dc7cd910a7dfc3aa47cf639de05054db1</sha512>
+        <sha512>1e44015ae39eab2ac551550e5c857eebd226ff2b77f84f9e5189881b0fce8d76c1db993d0e475c889b320e88dea473667062e2761485770b550d9cc0ed81e9b9</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
@@ -54,13 +54,13 @@
         <type>plugin</type>
         <client>site</client>
         <folder>healthchecker</folder>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_core-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_core-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>784a07f838da78d471eb4b48bbbf6c3c679574987783062456aa92d12bcc465a150a4eb36debbaa1f2e63a158fa87b7b79d65edda640bee6ce01a2f4580a515e</sha512>
+        <sha512>c217d85b95ec7bd87e093928875e1a224929387fb433d778d99d25446212238bc0d18fb9ea01ad56c744a2acbfcaef87696995ecfe36470b7df975d3935b883d</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
@@ -78,13 +78,13 @@
         <type>plugin</type>
         <client>site</client>
         <folder>healthchecker</folder>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_akeebabackup-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_akeebabackup-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>b34c99e9b34cd2dce768e16d573d183cd8ff1894752d0d47775d371cd3fd85b669c833a92e679e7b1855de3e9fcc01d9d2978356eb3f6406ef223b45cc756ce3</sha512>
+        <sha512>76ff8bb16ae9ebdebc260ec4c62b2bb8e422b8f0930d12a9ed9d65ecad40b5a416a7e0a4969b698ac2b47a4cd3591cab15c0a524db677ef6c4a0d9cff5c94f70</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
@@ -102,13 +102,13 @@
         <type>plugin</type>
         <client>site</client>
         <folder>healthchecker</folder>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_akeebaadmintools-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_akeebaadmintools-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>8154a65355bc36d4092e726c22f2325a4102346fb6446c34c603c92ffe366f7c4343693c2dd0fe545e2cf51ac9f1681e7e52a7725af48760c2e134b1f489386e</sha512>
+        <sha512>fbb61ee767d38f88c9b5617ed1e716fd7218438c0745167fdd0c6f9d1f1c23e0a362cf541aff2f8d08a1788a41259a9600592b8917b4cfbf0ab3803ad047bf1b</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
@@ -126,13 +126,13 @@
         <type>plugin</type>
         <client>site</client>
         <folder>healthchecker</folder>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_mysitesguru-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_mysitesguru-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>8541487b41d5e7d9a4fe89ffe34b51cfcac083d80c0192b7e4f265e3bf498d4a415d88f8c6707f4501d58cc25e2a9b90934dcb263fc91af1cddc3131a6fe93ae</sha512>
+        <sha512>4f2666b20e0a8de7d8ea7268f432d2f18cf52cd3e6089120bc13bca611aaf33144d8b0388f8786f25febe78bb4b67ed6ff0d0830cf537efdbd596d398445f946</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
@@ -150,13 +150,13 @@
         <type>plugin</type>
         <client>site</client>
         <folder>healthchecker</folder>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_example-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/plg_healthchecker_example-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>3933aac271f6545eebb23b25cd1d0ac19b8e9f8ac480110d2e4f1e6ef9722c6f2ec81e89970c6347b157760e4816071a19606699892e79a860d345228de95ae6</sha512>
+        <sha512>362c47bdbe7de5e42706d46bd00e9a482298ecc82eab0e1581e3628b72f9c8cbefd5756b5dc88454637e4d2a3347fc28ab7cf35e8e61fd24255d4e91bde30263</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
@@ -173,13 +173,13 @@
         <element>pkg_healthchecker</element>
         <client>site</client>
         <type>package</type>
-        <version>3.10.0</version>
-        <infourl title="Health Checker 3.10.0">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0</infourl>
+        <version>3.10.1</version>
+        <infourl title="Health Checker 3.10.1">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1</infourl>
         <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/pkg_healthchecker-3.10.0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/pkg_healthchecker-3.10.1.zip</downloadurl>
         </downloads>
-        <sha512>ff636e3ba376816f4f20dee84b06a25b5bf8e0bb0946169f69f9e625b7608cc7786a806661d41c1150d67fb21de8fa6fffdf1cdd221c2b1e524b6de32c87861a</sha512>
+        <sha512>55f017469eaadcc9bf9cac52beb175b8cdc189f0aa72e52c7854c4eaaf63160c4d3df74130d9315e98ab9835884cf9b1dadda426c59f75bb70fc71b146441efa</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
