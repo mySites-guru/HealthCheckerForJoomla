@@ -169,7 +169,7 @@ Verifies MIME type detection.
 
 **Why it matters**: Helps prevent malicious file uploads by detecting true file types.
 
-## Server Environment (9 checks)
+## Server Environment (10 checks)
 
 ### Disk Space Available
 Monitors available disk space.
