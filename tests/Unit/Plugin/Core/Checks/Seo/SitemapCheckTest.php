@@ -745,6 +745,22 @@ SITEMAP;
         $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
     }
 
+    public function testRunFetchesSameSiteSitemapUrlContainingNulByte(): void
+    {
+        // realpath() throws on a NUL byte, so such a URL must never reach the disk lookup.
+        \Joomla\CMS\Uri\Uri::setMockRoot('https://www.example.com/');
+        file_put_contents($this->robotsPath, "Sitemap: https://www.example.com/map%00.xml\n");
+        $this->sitemapCheck->setHttpClient(MockHttpFactory::createWithGetResponse(200, self::VALID_URLSET));
+
+        try {
+            $healthCheckResult = $this->sitemapCheck->run();
+        } finally {
+            \Joomla\CMS\Uri\Uri::setMockRoot('');
+        }
+
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SEO_SITEMAP_GOOD_ROBOTS', $healthCheckResult->description);
+    }
+
     public function testRunDecodesGzippedDeclaredSitemap(): void
     {
         file_put_contents($this->robotsPath, "Sitemap: https://example.com/map.xml.gz\n");
