@@ -2,7 +2,7 @@
 
 This is the **canonical source** for all health checks. Any changes to checks should be made here first.
 
-**Total: 131 checks across 8+ categories**
+**Total: 136 checks across 8+ categories**
 
 > **Note**: No SSL/certificate checks - these are infrastructure-level concerns handled by hosting.
 
@@ -232,11 +232,11 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 | Category | Checks |
 |----------|--------|
 | System & Hosting | 36 |
-| Database | 18 |
-| Security | 20 |
+| Database | 17 |
+| Security | 21 |
 | Users | 12 |
-| Extensions | 13 |
+| Extensions | 17 |
 | Performance | 10 |
 | SEO | 12 |
 | Content Quality | 11 |
-| **Total** | **131** |
+| **Total** | **136** |
