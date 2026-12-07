@@ -9,8 +9,11 @@ declare(strict_types=1);
  */
 
 use Rector\Config\RectorConfig;
+use Rector\PHPUnit\Set\PHPUnitSetList;
 use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeFromPropertyTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ParamTypeByMethodCallTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ParamTypeByParentCallTypeRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictConstructorRector;
 
@@ -38,6 +41,18 @@ return RectorConfig::configure()
             __DIR__ . '/healthchecker/component/src/View/Report/HtmlView.php',
             __DIR__ . '/healthchecker/component/src/View/Export/HtmlView.php',
         ],
+        ParamTypeByMethodCallTypeRector::class => [
+            __DIR__ .
+            '/healthchecker/component/src/Controller/DisplayController.php',
+            __DIR__ . '/healthchecker/component/src/View/Report/HtmlView.php',
+            __DIR__ . '/healthchecker/component/src/View/Export/HtmlView.php',
+        ],
+        ParamTypeByParentCallTypeRector::class => [
+            __DIR__ .
+            '/healthchecker/component/src/Controller/DisplayController.php',
+            __DIR__ . '/healthchecker/component/src/View/Report/HtmlView.php',
+            __DIR__ . '/healthchecker/component/src/View/Export/HtmlView.php',
+        ],
 
         // Joomla compatibility: Don't add type hints to $autoloadLanguage property
         // CMSPlugin parent class doesn't have a type, so we can't add one
@@ -55,8 +70,7 @@ return RectorConfig::configure()
         // Target PHP 8.1 - will downgrade any 8.2+ features
         php81: true,
     )
-    // Pick the PHPUnit upgrade sets that match the installed PHPUnit version
-    ->withComposerBased(phpunit: true)
+    ->withSets([PHPUnitSetList::PHPUNIT_120])
     ->withPreparedSets(
         deadCode: true,
         codeQuality: true,
