@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace MySitesGuru\HealthChecker\Component\Administrator\Provider;
 
+use MySitesGuru\HealthChecker\Component\Administrator\Service\MediaUrlResolver;
+
 \defined('_JEXEC') || die;
 
 /**
@@ -147,7 +149,7 @@ final class ProviderMetadata
             'description' => $this->description,
             'url' => $this->url,
             'icon' => $this->icon,
-            'logoUrl' => $this->logoUrl,
+            'logoUrl' => MediaUrlResolver::resolve($this->logoUrl),
             'version' => $this->version,
         ];
     }
