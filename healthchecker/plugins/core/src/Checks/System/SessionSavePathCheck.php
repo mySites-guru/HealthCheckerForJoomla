@@ -11,9 +11,19 @@ declare(strict_types=1);
 /**
  * Session Save Path Health Check
  *
- * This check verifies that PHP's session save path exists and is writable. When Joomla
- * uses file-based sessions (the default), PHP stores session data in files within this
- * directory. Without a valid session save path, user logins and sessions will fail.
+ * This check verifies that the session save path exists and is writable when sessions
+ * are stored in files. When Joomla uses file-based sessions (the default), PHP stores
+ * session data in files within this directory. Without a valid session save path, user
+ * logins and sessions will fail.
+ *
+ * The check first looks at Joomla's "session_handler" setting. Only the "filesystem"
+ * handler (and "none", which Joomla maps to the filesystem handler) uses a directory.
+ * Other handlers such as database, Redis, Memcached or APCu store sessions elsewhere,
+ * and for those session.save_path holds a connection string (e.g.
+ * "tcp://127.0.0.1:6379") rather than a directory, so the filesystem validation does
+ * not apply. PHP's own session.save_handler is not consulted: Joomla always registers
+ * its own handler object, so on a real request that ini value reads "user" even for
+ * file-based sessions.
  *
  * WHY THIS CHECK IS IMPORTANT:
  * Sessions are fundamental to Joomla's operation - they maintain user login state,
@@ -23,18 +33,24 @@ declare(strict_types=1);
  *
  * RESULT MEANINGS:
  *
- * GOOD: The session save path exists and PHP can write to it. File-based sessions
- * will function correctly.
+ * GOOD: Either sessions are stored in files and the session save path exists and PHP
+ * can write to it, or a non-file Joomla session handler (database, Redis, Memcached,
+ * etc.) is active, so no session save path directory is needed. The message names the
+ * active handler in that case.
  *
- * WARNING: This check does not produce warning results.
+ * WARNING: Sessions are stored in files, but the session save path is outside the
+ * open_basedir restriction, so it cannot be verified. This is not necessarily a
+ * problem if sessions are working correctly.
  *
- * CRITICAL: Either the session save path directory does not exist, or PHP cannot
- * write to it. This will cause immediate session failures - users cannot log in
- * and form submissions will fail. Requires immediate resolution.
+ * CRITICAL: Sessions are stored in files and either the session save path directory
+ * does not exist, or PHP cannot write to it. This will cause immediate session
+ * failures - users cannot log in and form submissions will fail. Requires immediate
+ * resolution.
  */
 
 namespace MySitesGuru\HealthChecker\Plugin\Core\Checks\System;
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\AbstractHealthCheck;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthCheckResult;
@@ -72,21 +88,37 @@ final class SessionSavePathCheck extends AbstractHealthCheck
     /**
      * Perform the session save path health check.
      *
-     * Validates that PHP's session save path exists and is writable. This is critical
-     * for file-based sessions (Joomla's default) as it determines where session data
-     * files are stored. Without a valid path, user logins and sessions will fail.
+     * Determines the active session handler first. The filesystem validation only runs
+     * when Joomla stores sessions in files (the "filesystem" handler, or "none" which
+     * Joomla maps to it). For any other handler, session.save_path is a connection
+     * string or unused, so the check reports Good and names the active handler instead.
      *
-     * @return HealthCheckResult Critical if path missing or not writable, Good otherwise
+     * @return HealthCheckResult Critical if a file-based session path is missing or not
+     *                           writable, Warning if it cannot be verified due to
+     *                           open_basedir, Good otherwise
      */
     protected function performCheck(): HealthCheckResult
     {
-        // Get PHP's configured session save path
-        $savePath = session_save_path();
+        // With database, Redis, Memcached, APCu etc. Joomla never writes session files,
+        // whatever php.ini says. "none" is mapped to the filesystem handler by Joomla's
+        // SessionFactory. PHP's session.save_handler is deliberately not consulted: after
+        // Joomla calls session_set_save_handler() it always reads "user".
+        $joomlaHandler = (string) Factory::getApplication()->get('session_handler', 'filesystem');
 
-        // If session_save_path returns empty or false, fallback to system temp directory
-        // This matches PHP's default behavior when save_path is not configured
-        if (in_array($savePath, ['', '0', false], true)) {
-            $savePath = sys_get_temp_dir();
+        if (! in_array($joomlaHandler, ['', 'filesystem', 'none'], true)) {
+            return $this->good(
+                Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SESSION_SAVE_PATH_GOOD_NON_FILE_HANDLER', $joomlaHandler),
+            );
+        }
+
+        $savePath = $this->getFileSessionPath();
+
+        // A URL/DSN (e.g. "tcp://...") can never be a session directory for the files
+        // handler. Reject it without calling is_dir(), which warns on unknown wrappers.
+        if (str_contains($savePath, '://')) {
+            return $this->critical(
+                Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SESSION_SAVE_PATH_CRITICAL', $savePath),
+            );
         }
 
         // Check if path is accessible under open_basedir restrictions
@@ -111,5 +143,37 @@ final class SessionSavePathCheck extends AbstractHealthCheck
         }
 
         return $this->good(Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SESSION_SAVE_PATH_GOOD', $savePath));
+    }
+
+    /**
+     * Resolve the directory that file-based sessions are written to.
+     *
+     * Uses Joomla's "session_filesystem_path" setting when set, otherwise PHP's
+     * session.save_path, falling back to the system temp directory when that is empty
+     * (PHP's own default). The optional "N;" / "N;MODE;" prefix PHP allows for the
+     * files handler is stripped so only the directory is validated.
+     *
+     * @return string The session directory to validate
+     */
+    private function getFileSessionPath(): string
+    {
+        $savePath = (string) Factory::getApplication()->get('session_filesystem_path', '');
+
+        if ($savePath === '') {
+            $savePath = (string) session_save_path();
+        }
+
+        // "N;/path" or "N;MODE;/path": the directory is the last segment
+        if (str_contains($savePath, ';')) {
+            $segments = explode(';', $savePath);
+            $savePath = end($segments);
+        }
+
+        // If no save path is configured, PHP falls back to the system temp directory
+        if (in_array($savePath, ['', '0'], true)) {
+            return sys_get_temp_dir();
+        }
+
+        return $savePath;
     }
 }

@@ -20,10 +20,10 @@ This page provides a complete reference of all health checks included in Health 
 - [Performance](#performance) (10 checks)
 - [Security](#security) (21 checks)
 - [SEO](#seo) (12 checks)
-- [System & Hosting](#system-hosting) (35 checks)
+- [System & Hosting](#system-hosting) (36 checks)
 - [Users](#users) (12 checks)
 
-**Note:** The core plugin provides **129 checks** across these 8 categories. Additional plugins may add more checks.
+**Note:** The core plugin provides **131 checks** across these 8 categories. Additional plugins may add more checks.
 
 ---
 
@@ -205,6 +205,7 @@ Checks for server configuration, PHP settings, and required extensions.
 | **Realpath Cache** | Adequate realpath cache | Cache too small | - |
 | **Server Time** | Server time matches expected timezone | Time offset detected | Major time difference (>1 hour) |
 | **Session Save Path** | Session save path writable | Session path not writable | - |
+| **Site Root Path (JPATH_ROOT)** | Absolute path to the Joomla site root | Path does not look like the Joomla root, or blocked by open_basedir | Empty, filesystem root (`/`), relative, or missing |
 | **SimpleXML Extension** | SimpleXML installed | - | SimpleXML missing |
 | **Temp Directory** | Temp directory writable | Temp directory issues | Temp directory not writable |
 | **upload_max_filesize** | ≥64MB | 2-64MB | <2MB |

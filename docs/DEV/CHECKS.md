@@ -2,13 +2,13 @@
 
 This is the **canonical source** for all health checks. Any changes to checks should be made here first.
 
-**Total: 128 checks across 8+ categories**
+**Total: 131 checks across 8+ categories**
 
 > **Note**: No SSL/certificate checks - these are infrastructure-level concerns handled by hosting.
 
 ---
 
-## System & Hosting (35 checks)
+## System & Hosting (36 checks)
 
 ### PHP Configuration
 - PHP Version (8.1+ required)
@@ -46,6 +46,7 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 - Log File Size
 - Mail Function
 - Session Save Path
+- Site Root Path (JPATH_ROOT)
 - Filesystem - Local Folders (configured Media Manager folders exist and are writable)
 
 ### Scheduler
@@ -230,7 +231,7 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 
 | Category | Checks |
 |----------|--------|
-| System & Hosting | 35 |
+| System & Hosting | 36 |
 | Database | 18 |
 | Security | 20 |
 | Users | 12 |
@@ -238,4 +239,4 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 | Performance | 10 |
 | SEO | 12 |
 | Content Quality | 11 |
-| **Total** | **129** |
+| **Total** | **131** |

@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace MySitesGuru\HealthChecker\Component\Administrator\Category;
 
 use Joomla\CMS\Language\Text;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\MediaUrlResolver;
 
 \defined('_JEXEC') || die;
 
@@ -124,7 +125,7 @@ final class HealthCategory
             'label' => $translatedLabel,
             'icon' => $this->icon,
             'sortOrder' => $this->sortOrder,
-            'logoUrl' => $this->logoUrl,
+            'logoUrl' => MediaUrlResolver::resolve($this->logoUrl),
         ];
     }
 }
