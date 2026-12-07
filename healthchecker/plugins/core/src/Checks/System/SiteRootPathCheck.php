@@ -15,11 +15,12 @@ declare(strict_types=1);
  * absolute path to an existing directory that is not the filesystem root and that
  * actually looks like a Joomla installation.
  *
- * Joomla derives JPATH_ROOT from the location of the entry script (and, on some setups,
- * from getcwd()). On misconfigured hosts, chrooted PHP-FPM pools or some CLI/cron
- * environments, getcwd() can return "/" or an empty value, so JPATH_ROOT ends up as ""
- * or "/" instead of something like /var/www/example.com/public_html.
- * See https://github.com/joomla/joomla-cms/pull/23149 for background.
+ * Joomla derives JPATH_ROOT from the location of its own files (includes/defines.php uses
+ * the parent of its directory, administrator/includes/defines.php drops the last path
+ * segment of JPATH_BASE), not from getcwd(). JPATH_ROOT therefore ends up empty or "/"
+ * when Joomla is installed directly in the filesystem root or in the root of a chroot,
+ * instead of something like /var/www/example.com/public_html. The fix is to move the
+ * site into a subdirectory, or to define the path constants in a custom defines.php.
  *
  * WHY THIS CHECK IS IMPORTANT:
  * Almost every filesystem operation in Joomla is built from JPATH_ROOT. When it is
@@ -35,11 +36,12 @@ declare(strict_types=1);
  *
  * WARNING: JPATH_ROOT points to a real directory but it is missing one or more of the
  * expected Joomla files, so it may not be the real site root; or open_basedir prevents
- * PHP from inspecting the path, so it cannot be verified.
+ * PHP from inspecting the path (only consulted when the directory probe itself fails).
  *
  * CRITICAL: JPATH_ROOT is empty, is the filesystem root ("/" or a bare drive such as
- * "C:\"), is a relative path, or does not exist / is not a directory. The environment
- * is broken and Joomla will misbehave until the hosting configuration is fixed.
+ * "C:\"), is a relative path, or does not exist / is not a directory. Joomla will
+ * misbehave until the site is moved into a subdirectory or the path constants are
+ * defined correctly in a custom defines.php.
  */
 
 namespace MySitesGuru\HealthChecker\Plugin\Core\Checks\System;
@@ -127,13 +129,14 @@ final class SiteRootPathCheck extends AbstractHealthCheck
             );
         }
 
-        if (! $this->isPathAccessibleUnderOpenBasedir($rootPath)) {
-            return $this->warning(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SITE_ROOT_PATH_WARNING_OPEN_BASEDIR', $rootPath),
-            );
-        }
+        if (! @is_dir($rootPath)) {
+            // Joomla is already running from this path, so only consult open_basedir when the real probe fails.
+            if (! $this->isPathAccessibleUnderOpenBasedir($rootPath)) {
+                return $this->warning(
+                    Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SITE_ROOT_PATH_WARNING_OPEN_BASEDIR', $rootPath),
+                );
+            }
 
-        if (! is_dir($rootPath)) {
             return $this->critical(
                 Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SITE_ROOT_PATH_CRITICAL_NOT_DIRECTORY', $rootPath),
             );

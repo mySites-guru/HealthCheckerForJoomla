@@ -1,5 +1,5 @@
 ---
-description: "33 system and hosting health checks for Joomla: PHP version, memory limits, disk space, server configuration, and more."
+description: "35 system and hosting health checks for Joomla: PHP version, memory limits, disk space, server configuration, and more."
 ---
 
 # System & Hosting Checks
@@ -197,7 +197,7 @@ Verifies that Joomla's `JPATH_ROOT` constant points at your real site folder (fo
 - **Warning**: The directory exists but is missing some of those files, so it may not be the real site root; or `open_basedir` prevents it from being inspected
 - **Critical**: `JPATH_ROOT` is empty, is the filesystem root (`/` or a bare drive such as `C:\`), is a relative path, or does not exist
 
-**Why it matters**: Nearly every file path in Joomla is built from `JPATH_ROOT`. On some hosts (for example chrooted PHP-FPM pools) `getcwd()` returns `/`, leaving `JPATH_ROOT` empty or set to `/`. Files are then read from and written to the wrong place, and things fail in unexpected ways. Ask your host to fix the PHP configuration if this check fails.
+**Why it matters**: Nearly every file path in Joomla is built from `JPATH_ROOT`. Joomla works `JPATH_ROOT` out from the location of its own files, not from `getcwd()`, so it ends up empty or set to `/` when Joomla is installed directly in the root of the filesystem (or of a chroot). Files are then read from and written to the wrong place, and things fail in unexpected ways. If this check fails, move the site into a subdirectory, or define the path constants in a custom `defines.php`.
 
 ### Temp Directory Writable
 Checks if temporary directory is writable.
