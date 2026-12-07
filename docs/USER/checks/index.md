@@ -20,7 +20,7 @@ This page provides a complete reference of all health checks included in Health 
 - [Performance](#performance) (10 checks)
 - [Security](#security) (21 checks)
 - [SEO](#seo) (12 checks)
-- [System & Hosting](#system-hosting) (34 checks)
+- [System & Hosting](#system-hosting) (35 checks)
 - [Users](#users) (12 checks)
 
 **Note:** The core plugin provides **129 checks** across these 8 categories. Additional plugins may add more checks.

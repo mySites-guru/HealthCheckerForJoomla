@@ -241,8 +241,6 @@ class FilesystemLocalDirectoriesCheckTest extends TestCase
             $this->markTestSkipped('open_basedir is already set in this environment.');
         }
 
-        $this->useDirectories(['images']);
-
         // Restrict to a path that does not contain JPATH_ROOT. open_basedir can only be
         // tightened at runtime, so this runs in its own process.
         $allowed = sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'hc-fs-elsewhere-' . uniqid();
@@ -264,19 +262,37 @@ class FilesystemLocalDirectoriesCheckTest extends TestCase
 
     public function testRunWithMissingDirectoriesKeyChecksJoomlaDefaults(): void
     {
-        // Settings never saved: Joomla falls back to images + files.
-        $this->useParams('{}');
+        // Other params saved but no "directories" key: Joomla falls back to its defaults.
+        foreach (FilesystemLocalDirectoriesCheck::getDefaultDirectories($this->joomlaVersion()) as $default) {
+            $this->createDirectory($default);
+        }
+
+        $this->useParams(json_encode([
+            'other' => 1,
+        ]));
 
         $healthCheckResult = $this->filesystemLocalDirectoriesCheck->run();
 
-        $images = is_dir(JPATH_ROOT . '/images');
-        $files = is_dir(JPATH_ROOT . '/files');
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
 
-        if ($images && $files) {
-            $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
-        } else {
-            $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
-        }
+    public function testRunWithNullDirectoriesParamUsesDefaultsLikeRegistry(): void
+    {
+        // Registry::get() returns the default for null, so this must not mean "no folders configured".
+        $this->useParams(json_encode([
+            'directories' => null,
+        ]));
+
+        $healthCheckResult = $this->filesystemLocalDirectoriesCheck->run();
+
+        $this->assertStringNotContainsString('GOOD_4', $healthCheckResult->description);
+    }
+
+    public function testDefaultDirectoriesDependOnJoomlaVersion(): void
+    {
+        $this->assertSame(['images'], FilesystemLocalDirectoriesCheck::getDefaultDirectories('5.2.6'));
+        $this->assertSame(['images', 'files'], FilesystemLocalDirectoriesCheck::getDefaultDirectories('5.3.0'));
+        $this->assertSame(['images', 'files'], FilesystemLocalDirectoriesCheck::getDefaultDirectories('6.0.0'));
     }
 
     public function testRunWithDirectoriesStoredAsJsonStringIsDecoded(): void
@@ -291,6 +307,11 @@ class FilesystemLocalDirectoriesCheckTest extends TestCase
         $healthCheckResult = $this->filesystemLocalDirectoriesCheck->run();
 
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    private function joomlaVersion(): string
+    {
+        return \defined('JVERSION') ? JVERSION : '5.3.0';
     }
 
     /**

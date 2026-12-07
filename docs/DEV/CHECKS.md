@@ -8,7 +8,7 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 
 ---
 
-## System & Hosting (33 checks)
+## System & Hosting (35 checks)
 
 ### PHP Configuration
 - PHP Version (8.1+ required)
@@ -46,6 +46,7 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 - Log File Size
 - Mail Function
 - Session Save Path
+- Filesystem - Local Folders (configured Media Manager folders exist and are writable)
 
 ### Scheduler
 - Overdue Scheduled Tasks
@@ -229,7 +230,7 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 
 | Category | Checks |
 |----------|--------|
-| System & Hosting | 33 |
+| System & Hosting | 35 |
 | Database | 18 |
 | Security | 20 |
 | Users | 12 |

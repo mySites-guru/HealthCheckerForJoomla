@@ -34,7 +34,7 @@ The plugin configuration is organized into 8 category fieldsets, matching the He
 - **Performance Checks** - Caching, compression, optimization (11 checks)
 - **Security Checks** - SSL, permissions, authentication (22 checks)
 - **SEO Checks** - Meta tags, URLs, sitemaps (11 checks)
-- **System & Hosting Checks** - PHP, server, resources (34 checks)
+- **System & Hosting Checks** - PHP, server, resources (35 checks)
 - **Users Checks** - Accounts, permissions, activity (12 checks)
 
 ### Disabling Individual Checks

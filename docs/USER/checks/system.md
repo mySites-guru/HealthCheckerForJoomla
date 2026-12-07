@@ -1,5 +1,5 @@
 ---
-description: "33 system and hosting health checks for Joomla: PHP version, memory limits, disk space, server configuration, and more."
+description: "35 system and hosting health checks for Joomla: PHP version, memory limits, disk space, server configuration, and more."
 ---
 
 # System & Hosting Checks
@@ -191,7 +191,7 @@ Verifies all core Joomla root-level directories exist. These are the directories
 **Directories checked**: `administrator/components`, `administrator/language`, `administrator/manifests`, `administrator/modules`, `administrator/templates`, `components`, `images`, `language`, `libraries`, `media`, `media/cache`, `modules`, `plugins`, `templates`
 
 ### Filesystem - Local Folders
-Reads the folders configured in the **FileSystem - Local** plugin (the folders the Media Manager browses, `images` and `files` by default) and verifies each one exists and is readable and writable.
+Reads the folders configured in the **FileSystem - Local** plugin (the folders the Media Manager browses; the default is `images` on Joomla 5.0 to 5.2 and `images` and `files` from Joomla 5.3) and verifies each one exists and is readable and writable.
 
 - **Good**: Every configured folder exists and is readable and writable. Also reported when there is nothing to verify (plugin not installed, disabled, or no folders configured; the Media Manager Thumbnails check covers those).
 - **Warning**: A folder exists but is not writable, or cannot be verified because it is outside `open_basedir`

@@ -84,7 +84,7 @@ healthchecker/
 │   │   ├── Extension/CorePlugin.php         # Event subscriber
 │   │   ├── Categories/CoreCategories.php
 │   │   └── Checks/
-│   │       ├── System/                      # 33 checks
+│   │       ├── System/                      # 35 checks
 │   │       ├── Database/                    # 18 checks
 │   │       ├── Security/                    # 21 checks
 │   │       ├── Users/                       # 12 checks

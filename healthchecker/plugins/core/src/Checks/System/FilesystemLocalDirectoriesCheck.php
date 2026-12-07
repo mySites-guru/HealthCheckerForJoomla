@@ -52,13 +52,11 @@ use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
 final class FilesystemLocalDirectoriesCheck extends AbstractHealthCheck
 {
     /**
-     * Directories Joomla's Local plugin uses when its settings have never been saved.
+     * First Joomla release whose Local plugin defaults to both "images" and "files".
      *
-     * Mirrors the default in plg_filesystem_local's getAdapters().
-     *
-     * @var list<string>
+     * Joomla 5.0 to 5.2 default to "images" only and ship no "files" folder.
      */
-    private const DEFAULT_DIRECTORIES = ['images', 'files'];
+    private const FILES_DEFAULT_SINCE = '5.3.0';
 
     /**
      * Get the unique identifier for this health check.
@@ -125,7 +123,10 @@ final class FilesystemLocalDirectoriesCheck extends AbstractHealthCheck
             return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SYSTEM_FILESYSTEM_LOCAL_DIRECTORIES_GOOD_3'));
         }
 
-        $directories = $this->getConfiguredDirectories((string) $plugin->params);
+        $directories = $this->getConfiguredDirectories(
+            (string) $plugin->params,
+            \defined('JVERSION') ? JVERSION : self::FILES_DEFAULT_SINCE,
+        );
 
         if ($directories === null) {
             return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SYSTEM_FILESYSTEM_LOCAL_DIRECTORIES_WARNING_3'));
@@ -214,20 +215,35 @@ final class FilesystemLocalDirectoriesCheck extends AbstractHealthCheck
     }
 
     /**
+     * Directories Joomla's Local plugin uses when its settings have never been saved.
+     *
+     * Mirrors the default in plg_filesystem_local's getAdapters(): "images" only before
+     * Joomla 5.3.0, "images" and "files" from 5.3.0.
+     *
+     * @return list<string>
+     */
+    public static function getDefaultDirectories(string $joomlaVersion): array
+    {
+        return version_compare($joomlaVersion, self::FILES_DEFAULT_SINCE, '>=') ? ['images', 'files'] : ['images'];
+    }
+
+    /**
      * Extract the configured directory names from the plugin's JSON parameters.
      *
      * The plugin stores a subform array under 'directories', each entry holding a
      * 'directory' path relative to the site root. When the settings were never saved
-     * the key is absent and Joomla falls back to its defaults (images, files).
+     * the key is absent, null or an empty string and Joomla falls back to its defaults
+     * (see getDefaultDirectories()).
      *
-     * @param string $params The raw JSON params column
+     * @param string $params        The raw JSON params column
+     * @param string $joomlaVersion The running Joomla version, used to pick the defaults
      *
      * @return list<string>|null Directory names, or null when params cannot be decoded
      */
-    private function getConfiguredDirectories(string $params): ?array
+    private function getConfiguredDirectories(string $params, string $joomlaVersion): ?array
     {
         if (trim($params) === '' || trim($params) === '{}') {
-            return self::DEFAULT_DIRECTORIES;
+            return self::getDefaultDirectories($joomlaVersion);
         }
 
         $decoded = json_decode($params, true);
@@ -236,11 +252,12 @@ final class FilesystemLocalDirectoriesCheck extends AbstractHealthCheck
             return null;
         }
 
-        if (! \array_key_exists('directories', $decoded)) {
-            return self::DEFAULT_DIRECTORIES;
-        }
+        $entries = $decoded['directories'] ?? null;
 
-        $entries = $decoded['directories'];
+        // Registry::get() returns the default for a missing, null or empty-string value.
+        if ($entries === null || $entries === '') {
+            return self::getDefaultDirectories($joomlaVersion);
+        }
 
         if (\is_string($entries)) {
             $entries = json_decode($entries, true);
