@@ -553,10 +553,11 @@ class ServerTimeCheckTest extends TestCase
         $this->assertStringContainsString('SERVER_TIME_GOOD_2', $healthCheckResult->description);
     }
 
-    public function testExactlyAtWarningThreshold(): void
+    public function testJustBelowWarningThresholdIsGood(): void
     {
-        // Test exactly at 30 second threshold (should be Good, not Warning)
-        $driftedTime = new \DateTimeImmutable('-30 seconds', new \DateTimeZone('UTC'));
+        // The check reads the wall clock itself, so a second can tick over between this line
+        // and the check. 29 seconds of drift stays at or under the 30 second threshold either way.
+        $driftedTime = new \DateTimeImmutable('-29 seconds', new \DateTimeZone('UTC'));
         $dateHeader = $driftedTime->format('D, d M Y H:i:s') . ' GMT';
 
         $httpClient = MockHttpFactory::createWithHeadResponse(200, [
@@ -566,14 +567,15 @@ class ServerTimeCheckTest extends TestCase
 
         $healthCheckResult = $this->serverTimeCheck->run();
 
-        // At exactly 30 seconds, should still be Good (threshold is > 30)
+        // 29 or 30 seconds is still Good (the threshold is > 30)
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
     }
 
-    public function testExactlyAtCriticalThreshold(): void
+    public function testJustBelowCriticalThresholdIsWarning(): void
     {
-        // Test exactly at 300 second (5 min) threshold (should be Warning, not Critical)
-        $driftedTime = new \DateTimeImmutable('-300 seconds', new \DateTimeZone('UTC'));
+        // As above: 299 seconds of drift stays at or under the 300 second threshold even if
+        // a second ticks over before the check reads the clock.
+        $driftedTime = new \DateTimeImmutable('-299 seconds', new \DateTimeZone('UTC'));
         $dateHeader = $driftedTime->format('D, d M Y H:i:s') . ' GMT';
 
         $httpClient = MockHttpFactory::createWithHeadResponse(200, [
@@ -583,7 +585,7 @@ class ServerTimeCheckTest extends TestCase
 
         $healthCheckResult = $this->serverTimeCheck->run();
 
-        // At exactly 300 seconds, should still be Warning (threshold is > 300)
+        // 299 or 300 seconds is still Warning (the threshold is > 300)
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
     }
 
