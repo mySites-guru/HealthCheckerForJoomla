@@ -19,7 +19,7 @@ namespace MySitesGuru\HealthChecker\Component\Administrator\Service;
  * PHP SAPI. Checks use it to decide which server configuration file applies
  * (.htaccess for Apache and LiteSpeed, web.config for IIS, none for nginx).
  *
- * @since 3.9.11
+ * @since 3.10.0
  */
 enum WebServer: string
 {

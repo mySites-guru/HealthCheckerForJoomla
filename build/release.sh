@@ -339,8 +339,12 @@ ${MERGED_PRS}"
     fi
 fi
 
+# RELEASE_BUMP=major|minor|patch forces the bump and skips the analysis below
+if [[ "${RELEASE_BUMP:-}" =~ ^(major|minor|patch)$ ]]; then
+    VERSION_TYPE="$RELEASE_BUMP"
+    echo -e "${BLUE}Version bump forced by RELEASE_BUMP: ${VERSION_TYPE}${NC}"
 # Use Claude to determine appropriate version bump
-if [ -z "$GIT_LOG" ]; then
+elif [ -z "$GIT_LOG" ]; then
     echo -e "${YELLOW}No commits found since last tag.${NC}"
     echo -e "${YELLOW}Defaulting to patch version bump.${NC}"
     VERSION_TYPE="patch"
@@ -495,6 +499,17 @@ else
     fi
 fi
 
+# Append hand-written notes queued for this release (bullet lines only)
+PENDING_NOTES_FILE="$SCRIPT_DIR/release-notes-pending.md"
+if [ -f "$PENDING_NOTES_FILE" ]; then
+    PENDING_NOTES=$(grep -E '^- ' "$PENDING_NOTES_FILE" || true)
+    if [ -n "$PENDING_NOTES" ]; then
+        RELEASE_NOTES="${RELEASE_NOTES}
+${PENDING_NOTES}"
+        echo -e "${GREEN}Appended queued notes from ${PENDING_NOTES_FILE}${NC}"
+    fi
+fi
+
 # Update version and creation date in all manifest files
 echo ""
 echo -e "${YELLOW}Updating version numbers and creation dates...${NC}"
@@ -531,6 +546,11 @@ git add healthchecker/module/mod_healthchecker.xml
 git add healthchecker/plugins/*/*.xml
 git add healthchecker/component/media/joomla.asset.json
 git add healthchecker/module/joomla.asset.json
+
+# The queued notes belong to this release only
+if [ -f "$PENDING_NOTES_FILE" ]; then
+    git rm -q "$PENDING_NOTES_FILE"
+fi
 
 if ! git diff --cached --quiet; then
     git commit -m "Bump version to ${NEW_VERSION}"

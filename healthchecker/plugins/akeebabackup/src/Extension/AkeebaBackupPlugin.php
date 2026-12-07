@@ -919,7 +919,7 @@ final class AkeebaBackupPlugin extends CMSPlugin implements SubscriberInterface
              * @param   mixed  $remoteFilename  The remote_filename column value
              *
              * @return  bool  True if the backup archive is stored remotely
-             * @since   3.9.11
+             * @since   3.10.0
              */
             private function isRemoteFilename(mixed $remoteFilename): bool
             {

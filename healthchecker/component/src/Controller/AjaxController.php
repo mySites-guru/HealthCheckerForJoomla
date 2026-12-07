@@ -437,7 +437,7 @@ class AjaxController extends BaseController
      *   "data": { "sessionExpired": true }
      * }
      *
-     * @since   3.9.11
+     * @since   3.10.0
      */
     private function sendSessionExpiredResponse(CMSApplication $cmsApplication): void
     {
