@@ -219,7 +219,7 @@ Download the **Complete Package (Recommended)** which installs everything you ne
     echo ""
     echo -e "${YELLOW}Regenerating changelog...${NC}"
     bash "$SCRIPT_DIR/changelog.sh"
-    git add docs/USER/changelog.md
+    git add docs/USER/changelog.md website/public/update/changelog.xml
     if ! git diff --cached --quiet; then
         git commit -m "Update changelog for ${UPDATE_TAG}"
         git push origin main
@@ -605,6 +605,9 @@ get_checksum() {
     grep "^${1}=" "$CHECKSUMS_FILE" | cut -d'=' -f2
 }
 
+# Point infourl at this version's public release page (Joomla links it on Extensions: Update)
+INFOURL_ELEMENT="<infourl title=\"Health Checker ${NEW_VERSION}\">https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v${NEW_VERSION}</infourl>"
+
 # Update individual XML files
 cd "$PROJECT_ROOT"
 update_xml() {
@@ -615,6 +618,7 @@ update_xml() {
     if [ -f "$xml_file" ] && [ -n "$checksum" ]; then
         sed -i '' "s|<version>[^<]*</version>|<version>${NEW_VERSION}</version>|" "$xml_file"
         sed -i '' "s|/${extension}-[0-9.]*\.zip|/${extension}-${NEW_VERSION}.zip|g" "$xml_file"
+        sed -i '' "s|<infourl title=\"[^\"]*\">[^<]*</infourl>|${INFOURL_ELEMENT}|g" "$xml_file"
         if grep -q "<sha512>" "$xml_file"; then
             sed -i '' "s|<sha512>.*</sha512>|<sha512>${checksum}</sha512>|" "$xml_file"
         else
@@ -636,6 +640,7 @@ update_xml "$UPDATE_DIR/plg_healthchecker_mysitesguru.xml" "plg_healthchecker_my
 # Update collection XML
 sed -i '' "s|<version>[0-9.]*</version>|<version>${NEW_VERSION}</version>|g" "$UPDATE_DIR/update_healthchecker.xml"
 sed -i '' "s|-[0-9.]*\.zip|-${NEW_VERSION}.zip|g" "$UPDATE_DIR/update_healthchecker.xml"
+sed -i '' "s|<infourl title=\"[^\"]*\">[^<]*</infourl>|${INFOURL_ELEMENT}|g" "$UPDATE_DIR/update_healthchecker.xml"
 
 while IFS='=' read -r extension checksum; do
     awk -v ext="$extension" -v cs="$checksum" -v ver="${NEW_VERSION}" '
@@ -789,7 +794,7 @@ fi
 echo ""
 echo -e "${YELLOW}Regenerating changelog with new release...${NC}"
 bash "$SCRIPT_DIR/changelog.sh"
-git add docs/USER/changelog.md
+git add docs/USER/changelog.md website/public/update/changelog.xml
 if ! git diff --cached --quiet; then
     git commit -m "Update changelog for v${NEW_VERSION}"
     git push origin main

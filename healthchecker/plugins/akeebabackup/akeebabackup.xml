@@ -8,6 +8,7 @@
     <authorEmail>phil@phil-taylor.com</authorEmail>
     <authorUrl>https://mysites.guru</authorUrl>
     <version>3.10.0</version>
+    <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
     <description>PLG_HEALTHCHECKER_AKEEBABACKUP_XML_DESCRIPTION</description>
     <namespace path="src">MySitesGuru\HealthChecker\Plugin\AkeebaBackup</namespace>
     <files>

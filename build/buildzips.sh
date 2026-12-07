@@ -97,6 +97,7 @@ cat > "$PKG_DIR/pkg_healthchecker.xml" << EOF
     <authorEmail>phil@phil-taylor.com</authorEmail>
     <authorUrl>https://phil-taylor.com</authorUrl>
     <version>${VERSION}</version>
+    <changelogurl>https://www.joomlahealthchecker.com/update/changelog.xml</changelogurl>
     <description>Comprehensive health check extension for Joomla with over 130 checks across 8+ categories.</description>
     <packager>mySites.guru</packager>
     <packagerurl>https://mysites.guru</packagerurl>

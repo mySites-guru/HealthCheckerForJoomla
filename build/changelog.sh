@@ -201,6 +201,9 @@ done <<< "$RELEASE_TAGS"
 # Write the file
 echo "$CHANGELOG_MD" > "$OUTPUT_FILE"
 
+# Joomla changelog XML (read via <changelogurl> in the manifests and update XML)
+python3 "$SCRIPT_DIR/changelog-xml.py"
+
 echo ""
 echo -e "${GREEN}Changelog generated: $OUTPUT_FILE${NC}"
 echo -e "${BLUE}Processed $COUNT releases${NC}"

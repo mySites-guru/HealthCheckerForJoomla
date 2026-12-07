@@ -1,0 +1,679 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.10.0</version>
+        <security>
+            <item><![CDATA[The sitemap check now keeps NUL bytes out of its disk lookup, and its note about the limit is corrected (#148)]]></item>
+        </security>
+        <fix>
+            <item><![CDATA[Session Save Path no longer reports a false CRITICAL when the site uses a session handler other than files, such as database or Redis (#140) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[Backup Files Exist now counts Akeeba backups stored remotely as available (#141) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[Provider and category logos now display when Joomla is installed in a subdirectory (#146) (#136) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[When Run Again fails because the session has expired, you now see a session-expired message instead of a 403 error (#144) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[The .htaccess Protection check now reports Good ("not applicable") on web servers that do not read .htaccess files, such as nginx, Caddy and FrankenPHP, where it used to show a warning (#142) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[A relative logoUrl from a third-party provider or category plugin now resolves against the site root, not /administrator/. Plugins that relied on the old behaviour should use a root-relative or absolute URL (#146) (Thanks @alex-revo)]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added OS and web-server detection, and checks now adapt their advice and results on Windows and IIS servers (#142) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[Added a Filesystem - Local Folders health check (#143) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[Added a Site Root Path (JPATH_ROOT) health check (#139) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[The sitemap check now finds XML sitemaps declared in robots.txt (#138) (Thanks @alex-revo)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[The stated check counts now match the checks in the code (#151)]]></item>
+            <item><![CDATA[Fixed Server Time threshold tests that failed intermittently because they raced the clock (#147)]]></item>
+            <item><![CDATA[Pinned PHPStan, Rector and ECS to the versions the config supports (#145) (Thanks @alex-revo)]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.10</version>
+        <change>
+            <item><![CDATA[Updated Spanish (es-ES) translations: fixed terminology consistency and added 4 new translation keys (#120) (Thanks @alamarte)]]></item>
+            <item><![CDATA[Added missing Russian translations for open_basedir warnings (#119) (Thanks @alex-revo)]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.9</version>
+        <fix>
+            <item><![CDATA[Fixed filesystem operations failing when open_basedir is enabled, preventing errors on restricted hosting environments (#115) (Thanks @alex-revo)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.8</version>
+        <fix>
+            <item><![CDATA[Let Joomla's own cascade handle child extension removal instead of manually managing it]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Extract zip package build into separate buildzips.sh script]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.5</version>
+        <fix>
+            <item><![CDATA[Fixed package uninstall leaving plugins behind when removing the extension package (#114)]]></item>
+            <item><![CDATA[Corrected plugin ID attributes in package manifest to ensure child plugins are properly uninstalled]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Updated uninstall documentation to recommend using package removal instead of individual uninstall]]></item>
+            <item><![CDATA[Updated documentation to reflect mySites.guru branding, replacing Panopticon references]]></item>
+            <item><![CDATA[Added documentation page explaining package vs individual installation options]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.4</version>
+        <fix>
+            <item><![CDATA[Fixed translation errors and improved wording in the Spanish (es-ES) language file (#112) (Thanks @alamarte)]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Restored translator credit in es-ES language file header]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.3</version>
+        <fix>
+            <item><![CDATA[Fixed Open Graph meta tags not being recognized when using the name= attribute instead of property=, resolving false positives in SEO checks (#109) (Thanks @nzrunner)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.2</version>
+        <addition>
+            <item><![CDATA[Added support for checking alternative sitemap paths to detect dynamically generated XML sitemaps (#102) (Thanks @nzrunner)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.1</version>
+        <fix>
+            <item><![CDATA[Plugins and module are no longer re-enabled or re-published on extension updates, only on fresh installs (#106) (Thanks @nzrunner)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.9.0</version>
+        <addition>
+            <item><![CDATA[Sitemap check now detects dynamically generated sitemaps via HTTP fallback when no physical sitemap file exists on disk (#105) (Thanks @nzrunner)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.8.5</version>
+        <fix>
+            <item><![CDATA[Fixed Media Manager Thumbnails check reading wrong parameter, causing it to always report thumbnails as disabled (#100) (#104) (Thanks @nzrunner)]]></item>
+            <item><![CDATA[Fixed Twitter Card check not detecting property attribute, only matching name attribute (#101) (#103) (Thanks @nzrunner)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.8.4</version>
+        <fix>
+            <item><![CDATA[Add missing XML configuration for the Custom Fields Search Index check, so it can be toggled on/off in plugin settings (#99) (Thanks @alex-revo)]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Add Russian translations for Smart Search Filters and Custom Fields Search Index checks (#99) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[Rebuilt documentation]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.8.3</version>
+        <change>
+            <item><![CDATA[Updated es-ES Spanish translations to v3.8.2 (#96) (Thanks @alamarte)]]></item>
+            <item><![CDATA[Rebuilt documentation]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.8.2</version>
+        <fix>
+            <item><![CDATA[Fixed unmatched single quote in release script heredoc]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added es-ES translations for fields_search_index and search_filters checks (#94) (Thanks @alamarte)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.8.1</version>
+        <addition>
+            <item><![CDATA[Added Smart Search filter health check (#87) (#90)]]></item>
+            <item><![CDATA[Added custom fields search index health check (#88) (#92)]]></item>
+            <item><![CDATA[Added Russian language translation (#93) (Thanks @alex-revo)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Rebuilt documentation]]></item>
+            <item><![CDATA[Added translation gap detection to release script]]></item>
+            <item><![CDATA[Added CODEOWNERS file]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.7.3</version>
+        <addition>
+            <item><![CDATA[Added translation support for the Explore button (#86) (Thanks @alex-revo)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Updated documentation and website for v3.7.3]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.7.2</version>
+        <fix>
+            <item><![CDATA[Added missing translation for extensions.discover check]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Made Explore and Docs buttons translatable (#82) (Thanks @alex-revo)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Updated Russian (ru-RU) translations (#83) (Thanks @alex-revo)]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.7.1</version>
+        <change>
+            <item><![CDATA[Updated Spanish (es-ES) translations to v3.7.0 (#81) (Thanks @alamarte)]]></item>
+            <item><![CDATA[Rebuilt documentation for v3.7.1 release]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.7.0</version>
+        <addition>
+            <item><![CDATA[Added Discover check that detects uninstalled extensions left on the filesystem, helping identify extensions that were unpacked but never fully installed (#78) (Thanks @alex-revo)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.6.3</version>
+        <fix>
+            <item><![CDATA[Make report export strings translatable (#77) (Thanks @alex-revo)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.6.2</version>
+        <security>
+            <item><![CDATA[Updated docs dependencies to fix rollup, minimatch, and markdown-it vulnerabilities]]></item>
+        </security>
+        <fix>
+            <item><![CDATA[Fixed fatal error when plugins are installed without the component (#73) (Thanks @Stevepic)]]></item>
+            <item><![CDATA[Added missing translation for extensions.joomla_update_stability (#68) (Thanks @alex-revo)]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Site domain is now included in export filenames (#71) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[Issues Only reports now hide the Good summary section and filter footer providers (#70) (Thanks @alex-revo)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA["Generated by" footer now links to joomlahealthchecker.com instead of GitHub]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.6.1</version>
+        <fix>
+            <item><![CDATA[Fixed double-nested GitHub username links in changelog]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added Russian (ru-RU) language translation for the module and fixed some existing translations (#69) (Thanks @alex-revo)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.6.0</version>
+        <fix>
+            <item><![CDATA[Resolved Joomla Update Channel detection issue (#65) (Thanks @alex-revo)]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added Joomla Update Minimum Stability check — warns when your update channel is set to a less stable release level (#67)]]></item>
+            <item><![CDATA[Added Russian (ru-RU) translation (#66) (Thanks @alex-revo)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.5.1</version>
+        <addition>
+            <item><![CDATA[Added action URLs to Extensions category health checks, enabling one-click navigation to resolve extension issues (#62) (Thanks @alex-revo)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.5.0</version>
+        <fix>
+            <item><![CDATA[Added missing title language key for the update channel check]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added update channel health check — verifies Joomla is configured to receive updates from the expected release channel (#60) (Thanks @alex-revo)]]></item>
+            <item><![CDATA[Made Joomla version check channel-aware, so it validates against the correct version for your configured update channel (stable, testing, etc.) (#61)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.4.3</version>
+        <fix>
+            <item><![CDATA[Fixed 414 Request-URI Too Long error when exporting health check results by switching form submission from GET to POST (#58) (Thanks @alex-revo)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.4.2</version>
+        <security>
+            <item><![CDATA[Fixed XSS vulnerabilities and cleaned up code inconsistencies (#57)]]></item>
+        </security>
+        <change>
+            <item><![CDATA[Updated documentation]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.4.1</version>
+        <addition>
+            <item><![CDATA[Export improvements (#44) (Thanks @alex-revo)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Moved changelog into VitePress documentation site]]></item>
+            <item><![CDATA[Fixed release script ordering]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.4.0</version>
+        <addition>
+            <item><![CDATA[Dedicated Export page with format selection and filter options, including an "issues only" mode to export only warnings and critical results (#50)]]></item>
+            <item><![CDATA[Markdown export format for sharing reports outside HTML (#53)]]></item>
+            <item><![CDATA[Per-check export visibility settings, allowing checks to be hidden from exports (#51)]]></item>
+            <item><![CDATA[BeforeReportExportDisplayEvent for plugins to inject custom banners into HTML exports (#52)]]></item>
+            <item><![CDATA[Health check descriptions are now translatable via Joomla's language system]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Rebuilt documentation for v3.3.7]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.3.6</version>
+        <fix>
+            <item><![CDATA[Fixed false positive detection with DJ-Catalog2 (#41) (Thanks @blondie63)]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added Spanish (es-ES) translation and translations documentation (#49) (Thanks @alamarte)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Added changelog generator script and changelog page]]></item>
+            <item><![CDATA[Added platform constraint for FrankenPHP container]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.3.5</version>
+        <fix>
+            <item><![CDATA[Menu Orphans check now lists the specific menu item titles that are broken, making it easier to find and fix orphaned links (#45)]]></item>
+            <item><![CDATA[Unused Modules check now mentions {loadmodule} usage, so modules loaded via content plugins are accounted for (#47)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.3.4</version>
+        <fix>
+            <item><![CDATA[Fixed false positive orphaned tables for extensions using non-standard SQL install file paths by parsing XML manifests to discover actual SQL locations (#41)]]></item>
+            <item><![CDATA[Fixed error when extension manifest lacks an <install><sql> section]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.3.3</version>
+        <addition>
+            <item><![CDATA[Module Position check now lists orphaned modules in the warning description (#40)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.3.2</version>
+        <fix>
+            <item><![CDATA[Better error handling for ajax errors]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added HealthStatus parameter to getDocsUrl() method, enabling status-aware documentation links (#38)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.3.1</version>
+        <fix>
+            <item><![CDATA[HTML markup now renders correctly in HTML export reports instead of displaying raw tags (#36)]]></item>
+            <item><![CDATA[Improved HTML export layout and formatting (#37)]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[HTML export now includes a link to the documentation (#37)]]></item>
+        </addition>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.3.0</version>
+        <addition>
+            <item><![CDATA[Added Core Directories health check — verifies essential Joomla directories like /images exist and are accessible (#31)]]></item>
+            <item><![CDATA[Added Index File health check — ensures index.html security files are present in key directories (#32)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Standardized die() statements to die; for consistency (#30)]]></item>
+            <item><![CDATA[Removed duplicate docblocks from performCheck() methods (#29)]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.2.6</version>
+        <fix>
+            <item><![CDATA[Fixed dark mode button visibility for Joomla 5 (#27)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.2.5</version>
+        <addition>
+            <item><![CDATA[Added Yootheme plugin to website homepage (#25)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Updated documentation and website]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.2.4</version>
+        <fix>
+            <item><![CDATA[Fixed spinner alignment in pending check badges (#24)]]></item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.2.3</version>
+        <fix>
+            <item><![CDATA[Fix missing brute force protection translation key (#2, PR #3)]]></item>
+            <item><![CDATA[Fix PasswordExpiryCheck false positive on fresh Joomla installs]]></item>
+            <item><![CDATA[Fix ActionLogsEnabledCheck false negative and remove bogus UserActionsLogCheck (#5)]]></item>
+            <item><![CDATA[Fix Page Cache check to detect browser caching setting correctly]]></item>
+            <item><![CDATA[Fix PasswordPolicyCheck to read from com_users component params]]></item>
+            <item><![CDATA[Fix null pointer access in database health checks]]></item>
+            <item><![CDATA[Fix HealthCheckInterface documentation (PR #15)]]></item>
+            <item><![CDATA[Add missing translation for Media Manager Thumbnails check (#16)]]></item>
+            <item><![CDATA[Fix conflicting recommendations between health checks (#20)]]></item>
+            <item><![CDATA[Fix formatting recommendations (#13)]]></item>
+            <item><![CDATA[Add alt text to logo images for accessibility]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Add Community Plugins page and toolbar button for discovering third-party extensions (PR #21)]]></item>
+            <item><![CDATA[Add YOOtheme Pro Health Checker plugin listing to community plugins (PR #23)]]></item>
+            <item><![CDATA[Add safe HTML formatting support for health check descriptions (#14)]]></item>
+            <item><![CDATA[Add docsUrl and actionUrl properties to health check results for linking to documentation and Joomla admin pages]]></item>
+            <item><![CDATA[Refactor action_url to support conditional display with visual buttons (#17, PR #19)]]></item>
+            <item><![CDATA[Add cache buster to AJAX requests to prevent stale cached responses (#9, PR #10)]]></item>
+            <item><![CDATA[Add installer scripts to clean up obsolete files on update (#4, PR #8)]]></item>
+            <item><![CDATA[Add LLMs.txt support for AI discoverability]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Remove deprecated database.backup_age core check (#6, PR #7)]]></item>
+            <item><![CDATA[Remove redundant LegacyExtensionsCheck (#11, PR #12)]]></item>
+            <item><![CDATA[Remove bogus UserActionsLogCheck phantom check (#5)]]></item>
+            <item><![CDATA[Add defensive permission checks to MySitesGuru plugin event handlers]]></item>
+            <item><![CDATA[Comprehensive documentation rebuild and user guide updates]]></item>
+            <item><![CDATA[Numerous code quality improvements, unit tests, and CI/CD enhancements]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.1.5</version>
+        <addition>
+            <item><![CDATA[Refactored action_url system to support conditional display with visual buttons, improving the user interface for actionable health check results (#17, #19)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Rebuilt documentation for v3.1.5 release]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.1.4</version>
+        <fix>
+            <item><![CDATA[Added missing translation for Media Manager Thumbnails check (#16)]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Fixed HealthCheckInterface documentation (#15)]]></item>
+            <item><![CDATA[Updated test coverage badge in README]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.1.3</version>
+        <change>
+            <item><![CDATA[Rebuilt documentation]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.1.2</version>
+        <security>
+            <item><![CDATA[Added defensive permission checks to MySitesGuru plugin event handlers to prevent unauthorized access]]></item>
+        </security>
+        <change>
+            <item><![CDATA[Updated documentation]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.1.1</version>
+        <addition>
+            <item><![CDATA[Added safe HTML formatting support for health check descriptions, allowing basic formatting like <code>, <strong>, and <em> tags in check results (#14, #13)]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Build process now auto-commits minified assets during release]]></item>
+            <item><![CDATA[Removed deprecated waitlist functionality and D1 database bindings from website]]></item>
+            <item><![CDATA[Code style fixes and documentation updates]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.1.0</version>
+        <change>
+            <item><![CDATA[Removed the Legacy Extensions health check, which was redundant and no longer performing reliably (#11)]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.40</version>
+        <change>
+            <item><![CDATA[Added cache buster to AJAX requests to prevent stale responses from browser or proxy caching (#9)]]></item>
+            <item><![CDATA[Rebuilt documentation]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.39</version>
+        <note>
+            <item><![CDATA[Maintenance release]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.38</version>
+        <fix>
+            <item><![CDATA[Removed deprecated database.backup_age check that relied on the obsolete *_ak_stats table (#6)]]></item>
+            <item><![CDATA[Added installer scripts to clean up obsolete files when updating to a new version, including proper removal of security.user_actions_log (#4, #5)]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Release notes now link to related GitHub issues, with automatic comments posted on closed issues]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.37</version>
+        <fix>
+            <item><![CDATA[#2 Added missing translation key for brute force protection check]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Consolidated website build scripts]]></item>
+            <item><![CDATA[Updated documentation]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.36</version>
+        <fix>
+            <item><![CDATA[Fixed PasswordExpiryCheck false positive on fresh Joomla installations]]></item>
+            <item><![CDATA[Fixed ActionLogsEnabledCheck false negative detection]]></item>
+            <item><![CDATA[Fixed Page Cache check to properly detect browser caching configuration]]></item>
+            <item><![CDATA[Fixed PasswordPolicyCheck to correctly read settings from com_users component params]]></item>
+            <item><![CDATA[Removed bogus UserActionsLogCheck that was reporting incorrect results]]></item>
+            <item><![CDATA[Added alt text to provider and category logo images for improved accessibility]]></item>
+            <item><![CDATA[Added alt text to dynamically rendered logo images]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added docsUrl and actionUrl properties to health check results, allowing checks to link to documentation and remediation actions]]></item>
+            <item><![CDATA[Added SEO meta tags to documentation pages]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Documented getDocsUrl() and getActionUrl() methods in developer API reference]]></item>
+            <item><![CDATA[Updated documentation to reflect 129 checks (down from 130 after UserActionsLogCheck removal)]]></item>
+            <item><![CDATA[Changed GitHub toolbar button to link to CONTRIBUTING.md]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.35</version>
+        <fix>
+            <item><![CDATA[Fixed UnusedModulesCheck displaying object data instead of module names in warning messages]]></item>
+        </fix>
+        <addition>
+            <item><![CDATA[Added logo support for Akeeba Backup, Admin Tools, and mySites.guru provider plugins]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[Documentation and website updates]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.34</version>
+        <fix>
+            <item><![CDATA[Fixed broken documentation links (Thanks Marc)]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Improved XML file formatting for better readability]]></item>
+            <item><![CDATA[Website updates and section simplification]]></item>
+            <item><![CDATA[Documentation rebuild]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.33</version>
+        <security>
+            <item><![CDATA[Removed debug code from source files]]></item>
+        </security>
+        <fix>
+            <item><![CDATA[Fixed detection of plugins using filesystem check rather than database query]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Removed hard-coded statistics]]></item>
+            <item><![CDATA[Improved code quality and expanded unit test coverage]]></item>
+            <item><![CDATA[Documentation rebuild]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.32</version>
+        <fix>
+            <item><![CDATA[Fixed HttpFactory::getHttp method for improved HTTP client handling]]></item>
+            <item><![CDATA[Added missing translation strings]]></item>
+        </fix>
+        <change>
+            <item><![CDATA[Deprecated curl_close() call removed for PHP 8.0+ compatibility]]></item>
+            <item><![CDATA[Code quality improvements via Rector]]></item>
+            <item><![CDATA[Expanded unit test coverage with HTTP client mocking]]></item>
+            <item><![CDATA[Documentation rebuild]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.31</version>
+        <note>
+            <item><![CDATA[Maintenance release]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.30</version>
+        <change>
+            <item><![CDATA[Fixed release script URL generation to correctly reference download package filenames]]></item>
+            <item><![CDATA[Updated documentation and website files]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
+        <version>3.0.29</version>
+        <note>
+            <item><![CDATA[Maintenance release]]></item>
+        </note>
+    </changelog>
+</changelogs>
