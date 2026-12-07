@@ -13,6 +13,9 @@ use PhpCsFixer\Fixer\Comment\HeaderCommentFixer;
 use PhpCsFixer\Fixer\Import\NoUnusedImportsFixer;
 use PhpCsFixer\Fixer\Import\OrderedImportsFixer;
 use PhpCsFixer\Fixer\Operator\BinaryOperatorSpacesFixer;
+use PhpCsFixer\Fixer\Strict\DeclareStrictTypesFixer;
+use PhpCsFixer\Fixer\Strict\StrictComparisonFixer;
+use PhpCsFixer\Fixer\Strict\StrictParamFixer;
 use PhpCsFixer\Fixer\Whitespace\ArrayIndentationFixer;
 use Symplify\EasyCodingStandard\Config\ECSConfig;
 
@@ -34,6 +37,10 @@ return ECSConfig::configure()
         OrderedImportsFixer::class,
         ArrayIndentationFixer::class,
         BinaryOperatorSpacesFixer::class,
+        // Formerly the "strict" prepared set, which ECS 13.3 no longer offers
+        DeclareStrictTypesFixer::class,
+        StrictComparisonFixer::class,
+        StrictParamFixer::class,
     ])
     ->withConfiguredRule(HeaderCommentFixer::class, [
         'header' => <<<'HEADER'
@@ -54,8 +61,5 @@ return ECSConfig::configure()
         spaces: true,
         namespaces: true,
         controlStructures: true,
-        strict: true,
-        symplify: true,
-        cleanCode: true,
     )
     ->withPhpCsFixerSets(perCS20: true);
