@@ -1261,6 +1261,11 @@ A complete history of features, fixes, and improvements across every release.
 
 ## Version 3.10
 
+### [3.10.1](https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.1)&#x20;
+
+* \[Feature] Joomla's update manager now shows a changelog for Health Checker, and the info link on each update opens the notes for that specific release
+* \[Internal] All extension manifests now use the same author name
+
 ### [3.10.0](https://github.com/mySites-guru/HealthCheckerForJoomla/releases/tag/v3.10.0)&#x20;
 
 * \[Feature] Added OS and web-server detection, and checks now adapt their advice and results on Windows and IIS servers ([#142](https://github.com/mySites-guru/HealthCheckerForJoomla/issues/142)) (Thanks [@alex-revo](https://github.com/alex-revo))
