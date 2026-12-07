@@ -3,6 +3,17 @@
     <changelog>
         <element>pkg_healthchecker</element>
         <type>package</type>
+        <version>3.10.1</version>
+        <addition>
+            <item><![CDATA[Joomla's update manager now shows a changelog for Health Checker, and the info link on each update opens the notes for that specific release]]></item>
+        </addition>
+        <change>
+            <item><![CDATA[All extension manifests now use the same author name]]></item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>pkg_healthchecker</element>
+        <type>package</type>
         <version>3.10.0</version>
         <security>
             <item><![CDATA[The sitemap check now keeps NUL bytes out of its disk lookup, and its note about the limit is corrected (#148)]]></item>
