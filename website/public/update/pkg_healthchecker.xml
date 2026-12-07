@@ -6,12 +6,12 @@
         <element>pkg_healthchecker</element>
         <type>package</type>
         <client>site</client>
-        <version>3.9.10</version>
+        <version>3.10.0</version>
         <infourl title="Health Checker">https://github.com/mySites-guru/HealthCheckerForJoomla</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/pkg_healthchecker-3.9.10.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://www.joomlahealthchecker.com/downloads/pkg_healthchecker-3.10.0.zip</downloadurl>
         </downloads>
-        <sha512>64cda6b89533462a8f80acf8b8b9b485c9b20e0373a2ddf8c03a0567fd73127c54fa8893adeeb85ce41e9c6d159b3d0f4c457b92b35253fe3f7e268bc03459a4</sha512>
+        <sha512>ff636e3ba376816f4f20dee84b06a25b5bf8e0bb0946169f69f9e625b7608cc7786a806661d41c1150d67fb21de8fa6fffdf1cdd221c2b1e524b6de32c87861a</sha512>
         <tags>
             <tag>stable</tag>
         </tags>
