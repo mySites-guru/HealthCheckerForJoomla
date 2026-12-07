@@ -16,12 +16,14 @@ declare(strict_types=1);
  * session data in files within this directory. Without a valid session save path, user
  * logins and sessions will fail.
  *
- * The check first looks at the active session handler. Joomla's own "session_handler"
- * setting is read first, then PHP's session.save_handler. Only the "filesystem" (Joomla)
- * / "files" (PHP) handlers use a directory. Other handlers such as database, Redis,
- * Memcached or APCu store sessions elsewhere, and for those session.save_path holds a
- * connection string (e.g. "tcp://127.0.0.1:6379") rather than a directory, so the
- * filesystem validation does not apply.
+ * The check first looks at Joomla's "session_handler" setting. Only the "filesystem"
+ * handler (and "none", which Joomla maps to the filesystem handler) uses a directory.
+ * Other handlers such as database, Redis, Memcached or APCu store sessions elsewhere,
+ * and for those session.save_path holds a connection string (e.g.
+ * "tcp://127.0.0.1:6379") rather than a directory, so the filesystem validation does
+ * not apply. PHP's own session.save_handler is not consulted: Joomla always registers
+ * its own handler object, so on a real request that ini value reads "user" even for
+ * file-based sessions.
  *
  * WHY THIS CHECK IS IMPORTANT:
  * Sessions are fundamental to Joomla's operation - they maintain user login state,
@@ -32,8 +34,8 @@ declare(strict_types=1);
  * RESULT MEANINGS:
  *
  * GOOD: Either sessions are stored in files and the session save path exists and PHP
- * can write to it, or a non-file session handler (database, Redis, Memcached, etc.)
- * is active, so no session save path directory is needed. The message names the
+ * can write to it, or a non-file Joomla session handler (database, Redis, Memcached,
+ * etc.) is active, so no session save path directory is needed. The message names the
  * active handler in that case.
  *
  * WARNING: Sessions are stored in files, but the session save path is outside the
@@ -87,9 +89,9 @@ final class SessionSavePathCheck extends AbstractHealthCheck
      * Perform the session save path health check.
      *
      * Determines the active session handler first. The filesystem validation only runs
-     * when sessions are stored in files (Joomla "filesystem" handler and PHP "files"
-     * save handler). For any other handler, session.save_path is a connection string or
-     * unused, so the check reports Good and names the active handler instead.
+     * when Joomla stores sessions in files (the "filesystem" handler, or "none" which
+     * Joomla maps to it). For any other handler, session.save_path is a connection
+     * string or unused, so the check reports Good and names the active handler instead.
      *
      * @return HealthCheckResult Critical if a file-based session path is missing or not
      *                           writable, Warning if it cannot be verified due to
@@ -97,23 +99,15 @@ final class SessionSavePathCheck extends AbstractHealthCheck
      */
     protected function performCheck(): HealthCheckResult
     {
-        // Joomla's own session handler takes precedence: with database, Redis, Memcached,
-        // APCu etc. Joomla never writes session files, whatever php.ini says.
+        // With database, Redis, Memcached, APCu etc. Joomla never writes session files,
+        // whatever php.ini says. "none" is mapped to the filesystem handler by Joomla's
+        // SessionFactory. PHP's session.save_handler is deliberately not consulted: after
+        // Joomla calls session_set_save_handler() it always reads "user".
         $joomlaHandler = (string) Factory::getApplication()->get('session_handler', 'filesystem');
 
-        if ($joomlaHandler !== '' && $joomlaHandler !== 'filesystem') {
+        if (! in_array($joomlaHandler, ['', 'filesystem', 'none'], true)) {
             return $this->good(
                 Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SESSION_SAVE_PATH_GOOD_NON_FILE_HANDLER', $joomlaHandler),
-            );
-        }
-
-        // PHP's own save handler: for redis, memcached, etc. session.save_path holds a
-        // DSN such as "tcp://127.0.0.1:6379", which must not be treated as a directory.
-        $phpHandler = (string) ini_get('session.save_handler');
-
-        if ($phpHandler !== '' && $phpHandler !== 'files') {
-            return $this->good(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_SYSTEM_SESSION_SAVE_PATH_GOOD_NON_FILE_PHP_HANDLER', $phpHandler),
             );
         }
 

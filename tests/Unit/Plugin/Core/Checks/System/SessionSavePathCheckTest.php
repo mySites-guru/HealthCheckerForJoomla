@@ -204,33 +204,33 @@ class SessionSavePathCheckTest extends TestCase
         );
     }
 
-    public function testNonFilePhpSaveHandlerReturnsGood(): void
+    public function testPhpUserSaveHandlerDoesNotBypassFilesystemValidation(): void
     {
-        // PHP only accepts a save handler whose extension is loaded
-        $handler = null;
-
-        foreach (['redis', 'memcached', 'memcache'] as $candidate) {
-            if (@ini_set('session.save_handler', $candidate) !== false) {
-                $handler = $candidate;
-
-                break;
-            }
-        }
-
-        if ($handler === null) {
-            $this->markTestSkipped('No non-file PHP session save handler extension is loaded.');
+        // Joomla always registers a handler object, so on a real request PHP reports
+        // session.save_handler as "user" even for filesystem sessions
+        if (@session_set_save_handler(new \SessionHandler(), true) === false || ini_get(
+            'session.save_handler',
+        ) !== 'user') {
+            $this->markTestSkipped('session_set_save_handler() cannot be used in this process.');
         }
 
         $this->cmsApplication->set('session_handler', 'filesystem');
-        session_save_path('tcp://127.0.0.1:6380');
+        session_save_path(sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'hc-missing-' . uniqid());
 
         $healthCheckResult = $this->sessionSavePathCheck->run();
 
-        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
-        $this->assertStringContainsString(
-            'SESSION_SAVE_PATH_GOOD_NON_FILE_PHP_HANDLER',
-            $healthCheckResult->description,
-        );
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
+    }
+
+    public function testNoneHandlerIsTreatedAsFilesystem(): void
+    {
+        // Joomla maps session_handler "none" to the filesystem handler
+        $this->cmsApplication->set('session_handler', 'none');
+        session_save_path(sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'hc-missing-' . uniqid());
+
+        $healthCheckResult = $this->sessionSavePathCheck->run();
+
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
     }
 
     public function testMultipleRunsReturnConsistentResults(): void
