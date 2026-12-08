@@ -86,7 +86,7 @@ healthchecker/
 │   │   └── Checks/
 │   │       ├── System/                      # 36 checks
 │   │       ├── Database/                    # 18 checks
-│   │       ├── Security/                    # 21 checks
+│   │       ├── Security/                    # 22 checks
 │   │       ├── Users/                       # 12 checks
 │   │       ├── Extensions/                  # 13 checks
 │   │       ├── Performance/                 # 10 checks

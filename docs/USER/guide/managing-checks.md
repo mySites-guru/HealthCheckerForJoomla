@@ -32,7 +32,7 @@ The plugin configuration is organized into 8 category fieldsets, matching the He
 - **Database Checks** - Connection, performance, integrity (17 checks)
 - **Extensions Checks** - Joomla extensions and PHP extensions (21 checks)
 - **Performance Checks** - Caching, compression, optimization (11 checks)
-- **Security Checks** - SSL, permissions, authentication (22 checks)
+- **Security Checks** - SSL, permissions, authentication (23 checks)
 - **SEO Checks** - Meta tags, URLs, sitemaps (11 checks)
 - **System & Hosting Checks** - PHP, server, resources (36 checks)
 - **Users Checks** - Accounts, permissions, activity (12 checks)

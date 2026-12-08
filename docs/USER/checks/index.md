@@ -18,12 +18,12 @@ This page provides a complete reference of all health checks included in Health 
 - [Database](#database) (17 checks)
 - [Extensions](#extensions) (17 checks)
 - [Performance](#performance) (10 checks)
-- [Security](#security) (21 checks)
+- [Security](#security) (22 checks)
 - [SEO](#seo) (12 checks)
 - [System & Hosting](#system-hosting) (36 checks)
 - [Users](#users) (12 checks)
 
-**Note:** The core plugin provides **136 checks** across these 8 categories. Additional plugins may add more checks.
+**Note:** The core plugin provides **137 checks** across these 8 categories. Additional plugins may add more checks.
 
 ---
 
@@ -128,6 +128,7 @@ Checks for security vulnerabilities, configuration issues, and attack vectors.
 | **configuration.php Permissions** | File permissions 444 (read-only) | File writable (644/666) | File publicly writable (777) |
 | **Content Security Policy** | CSP headers configured | No CSP headers | - |
 | **CORS Configuration** | CORS properly restricted | CORS allows all origins (*) | - |
+| **Leftover Restore Files** | No Kickstart, installation folder, backup archives or SQL dumps in site root | Kickstart 9.0.1+ that cannot run, Kickstart language/password files, generic archives (.zip, .tar.gz, .bak) | Unprotected Kickstart, installation folder, .jpa/.jps archives, SQL dumps |
 | **Index File** | No placeholder index files in site root | Placeholder files found (index.html, etc.) | - |
 | **Debug Mode** | Debug disabled | Debug enabled (exposes sensitive info) | - |
 | **Default Secret** | Unique secret configured | Using default/weak secret | - |
