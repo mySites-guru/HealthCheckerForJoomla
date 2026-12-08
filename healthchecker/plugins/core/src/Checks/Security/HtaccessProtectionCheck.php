@@ -33,12 +33,16 @@ declare(strict_types=1);
  *
  * GOOD: Apache/LiteSpeed: .htaccess exists and has RewriteEngine configured.
  *       IIS: web.config exists and has URL Rewrite rules (with a recommendation
- *       to add Request Filtering hidden segments if none are configured).
+ *       to add Request Filtering hidden segments if none are configured), or
+ *       the rules are defined at server level in applicationHost.config.
  *       nginx/Caddy: not applicable; the result explains where the rules belong.
  *
  * WARNING: Apache/LiteSpeed: .htaccess is missing, empty, or lacks RewriteEngine.
  *          IIS: web.config is missing (rename web.config.txt), empty, or has no
- *          URL Rewrite rules. Your site may lack important protections.
+ *          URL Rewrite rules, and none were found in applicationHost.config.
+ *          When applicationHost.config cannot be read (the usual case, because
+ *          application pools lack permission), the warning says that server-level
+ *          rules could not be checked and should be confirmed in IIS Manager.
  *
  * CRITICAL: Not applicable for this check.
  */
@@ -158,31 +162,39 @@ final class HtaccessProtectionCheck extends AbstractHealthCheck
      * segments are recommended on top of that to deny direct access to folders
      * such as logs, tmp, and cache.
      *
-     * @return HealthCheckResult WARNING if web.config is missing, empty, or has no rewrite rules,
-     *                          GOOD if rewrite rules are present
+     * IIS merges web.config with the server-level applicationHost.config, so the
+     * rewrite rules may live there instead. When web.config has none, the server
+     * file is read if the application pool is allowed to; if it is not, the
+     * warning says so instead of claiming the rules are missing.
+     *
+     * @return HealthCheckResult WARNING if no rewrite rules are found in web.config or applicationHost.config,
+     *                          GOOD if rewrite rules are present in either
      */
     private function checkWebConfig(): HealthCheckResult
     {
         $webConfigPath = JPATH_ROOT . '/web.config';
 
         if (! file_exists($webConfigPath)) {
-            return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS'));
+            return $this->iisWarningUnlessServerRules(
+                'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS',
+            );
         }
 
         $webConfigContent = file_get_contents($webConfigPath);
 
         if (in_array($webConfigContent, ['', '0', false], true)) {
-            return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_2'));
+            return $this->iisWarningUnlessServerRules(
+                'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_2',
+            );
         }
 
         // Ignore commented-out sections so a disabled rule set is not reported as protection
         $webConfigContent = preg_replace('/<!--.*?-->/s', '', $webConfigContent) ?? $webConfigContent;
 
-        $hasRewriteRules = stripos($webConfigContent, '<rewrite') !== false
-            && preg_match('/<rule[\s>]/i', $webConfigContent) === 1;
-
-        if (! $hasRewriteRules) {
-            return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_3'));
+        if (! $this->hasRewriteRules($webConfigContent)) {
+            return $this->iisWarningUnlessServerRules(
+                'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_3',
+            );
         }
 
         $hasRequestFiltering = stripos($webConfigContent, '<requestFiltering') !== false
@@ -193,5 +205,66 @@ final class HtaccessProtectionCheck extends AbstractHealthCheck
         }
 
         return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS'));
+    }
+
+    /**
+     * Fall back to applicationHost.config when web.config has no rewrite rules.
+     *
+     * @param string $warningKey Language key describing what is wrong with web.config
+     *
+     * @return HealthCheckResult GOOD if applicationHost.config has rewrite rules for this site,
+     *                          WARNING otherwise; the warning adds that server-level rules could
+     *                          not be checked when applicationHost.config is unreadable
+     */
+    private function iisWarningUnlessServerRules(string $warningKey): HealthCheckResult
+    {
+        $serverConfig = $this->getServerEnvironment()
+            ->getIisApplicationHostConfig()
+            ->getEffectiveConfig();
+
+        if ($serverConfig === null) {
+            return $this->warning(
+                Text::_($warningKey) . ' ' . Text::_(
+                    'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_SERVER_CONFIG_UNREADABLE',
+                ),
+            );
+        }
+
+        if ($this->hasRewriteRules($serverConfig)) {
+            return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS_SERVER_CONFIG'));
+        }
+
+        return $this->warning(Text::_($warningKey));
+    }
+
+    /**
+     * Whether IIS configuration XML contains at least one inbound URL Rewrite rule.
+     *
+     * Only <rules> (site level) and <globalRules> (server level) inside <rewrite>
+     * count; <outboundRules> rewrite responses and give no request protection.
+     *
+     * @param string $config Configuration XML with comments already removed
+     *
+     * @return bool True when an inbound rewrite rule list contains a <rule> element
+     */
+    private function hasRewriteRules(string $config): bool
+    {
+        if (preg_match_all('/<rewrite\b[^>]*>(.*?)<\/rewrite>/is', $config, $rewriteSections) < 1) {
+            return false;
+        }
+
+        foreach ($rewriteSections[1] as $rewriteSection) {
+            if (preg_match_all('/<(rules|globalRules)\b[^>]*>(.*?)<\/\1>/is', $rewriteSection, $ruleLists) < 1) {
+                continue;
+            }
+
+            foreach ($ruleLists[2] as $ruleList) {
+                if (preg_match('/<rule[\s>\/]/i', $ruleList) === 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

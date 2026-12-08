@@ -133,6 +133,6 @@ class ServerEnvironmentTest extends TestCase
         $this->assertSame('Apache', WebServer::Apache->getLabel());
         $this->assertSame('LiteSpeed', WebServer::LiteSpeed->getLabel());
         $this->assertSame('Caddy', WebServer::Caddy->getLabel());
-        $this->assertSame('Unknown', WebServer::Unknown->getLabel());
+        $this->assertSame('COM_HEALTHCHECKER_WEBSERVER_UNKNOWN', WebServer::Unknown->getLabel());
     }
 }
