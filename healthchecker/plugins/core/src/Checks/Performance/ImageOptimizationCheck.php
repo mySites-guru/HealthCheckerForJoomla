@@ -54,6 +54,19 @@ final class ImageOptimizationCheck extends AbstractHealthCheck
     private const MAX_RECOMMENDED_SIZE = 500 * 1024;
 
     /**
+     * Maximum number of image files to inspect before stopping the scan.
+     *
+     * Only image files count towards this limit, so non-image files in the
+     * images directory do not use it up.
+     */
+    private const MAX_SCANNED_IMAGES = 1000;
+
+    /**
+     * Maximum number of oversized image paths to list in the result.
+     */
+    private const MAX_LISTED_IMAGES = 5;
+
+    /**
      * Get the unique identifier for this health check.
      *
      * @return string The check slug in format 'performance.image_optimization'
@@ -83,7 +96,9 @@ final class ImageOptimizationCheck extends AbstractHealthCheck
      *
      * This method scans the /images directory for image files larger than 500KB
      * that may be impacting page load performance. The scan is limited to the
-     * first 1000 files to prevent excessive processing time on large sites.
+     * first 1000 image files to prevent excessive processing time on large sites.
+     * Up to five of the largest oversized images are always named in the result,
+     * including when the scan limit was reached.
      *
      * The check examines common image formats (JPG, PNG, GIF, WebP) and reports:
      * - GOOD: No oversized images found
@@ -116,30 +131,43 @@ final class ImageOptimizationCheck extends AbstractHealthCheck
             $message = $limitReached
                 ? Text::_('COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_GOOD_2')
                 : Text::_('COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_GOOD_3');
+
             return $this->good($message);
         }
+
+        // Always name the largest offenders so the user knows where to start
+        $listed = implode(
+            ', ',
+            array_map(htmlspecialchars(...), array_slice($largeImages, 0, self::MAX_LISTED_IMAGES)),
+        );
 
         // Scan was limited - inform user there may be more
         if ($limitReached) {
             return $this->warning(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_WARNING', $count),
+                Text::sprintf(
+                    'COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_WARNING',
+                    $count,
+                    self::MAX_SCANNED_IMAGES,
+                    $listed,
+                ),
             );
         }
 
-        // Many oversized images found - provide count only
-        if ($count > 10) {
+        // More oversized images than we list - name the largest and count the rest
+        if ($count > self::MAX_LISTED_IMAGES) {
             return $this->warning(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_WARNING_2', $count),
+                Text::sprintf(
+                    'COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_WARNING_2',
+                    $count,
+                    $listed,
+                    $count - self::MAX_LISTED_IMAGES,
+                ),
             );
         }
 
-        // Few oversized images - provide specific file paths
+        // Few oversized images - list them all
         return $this->warning(
-            Text::sprintf(
-                'COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_WARNING_3',
-                $count,
-                implode(', ', array_slice($largeImages, 0, 5)),
-            ),
+            Text::sprintf('COM_HEALTHCHECKER_CHECK_PERFORMANCE_IMAGE_OPTIMIZATION_WARNING_3', $count, $listed),
         );
     }
 
@@ -149,21 +177,23 @@ final class ImageOptimizationCheck extends AbstractHealthCheck
      * This method iterates through the images directory and identifies all image
      * files (JPG, JPEG, PNG, GIF, WebP) that exceed MAX_RECOMMENDED_SIZE. To
      * prevent excessive processing time on sites with thousands of images, the
-     * scan is limited to the first 1000 files encountered.
+     * scan stops after MAX_SCANNED_IMAGES image files. Non-image files (index.html,
+     * PDFs, documents) do not count towards that limit.
      *
      * @param string $directory The absolute path to the directory to scan
      *
      * @return array{0: array<string>, 1: bool} Tuple containing:
-     *                                          - Array of relative paths to oversized images
-     *                                          - Boolean indicating if the 1000 file limit was reached
+     *                                          - Relative paths to oversized images, largest first
+     *                                          - Boolean indicating if the scan limit was reached
      */
     private function findLargeImages(string $directory): array
     {
+        /** @var array<string, int> $largeImages relative path => size in bytes */
         $largeImages = [];
         // Image file extensions to check
         $extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-        $maxFiles = 1000; // Limit to prevent excessive scanning on large sites
         $scanned = 0;
+        $limitReached = false;
 
         // Recursively iterate through all files in the directory tree
         $iterator = new \RecursiveIteratorIterator(
@@ -171,15 +201,7 @@ final class ImageOptimizationCheck extends AbstractHealthCheck
             \RecursiveIteratorIterator::LEAVES_ONLY,
         );
 
-        $limitReached = false;
-
         foreach ($iterator as $file) {
-            // Enforce scan limit to prevent performance issues
-            if ($scanned++ >= $maxFiles) {
-                $limitReached = true;
-                break;
-            }
-
             // Skip non-files (directories, symlinks, etc.)
             if (! $file->isFile()) {
                 continue;
@@ -192,13 +214,26 @@ final class ImageOptimizationCheck extends AbstractHealthCheck
                 continue;
             }
 
+            // Enforce scan limit (counting image files only) to prevent performance issues
+            if ($scanned >= self::MAX_SCANNED_IMAGES) {
+                $limitReached = true;
+                break;
+            }
+
+            $scanned++;
+
+            $size = (int) $file->getSize();
+
             // Check if file size exceeds recommended maximum
-            if ($file->getSize() > self::MAX_RECOMMENDED_SIZE) {
+            if ($size > self::MAX_RECOMMENDED_SIZE) {
                 // Store relative path for cleaner reporting
-                $largeImages[] = str_replace(JPATH_ROOT . '/', '', $file->getPathname());
+                $largeImages[str_replace(JPATH_ROOT . '/', '', $file->getPathname())] = $size;
             }
         }
 
-        return [$largeImages, $limitReached];
+        // Largest images first, so the most impactful files are listed
+        arsort($largeImages);
+
+        return [array_map(strval(...), array_keys($largeImages)), $limitReached];
     }
 }
