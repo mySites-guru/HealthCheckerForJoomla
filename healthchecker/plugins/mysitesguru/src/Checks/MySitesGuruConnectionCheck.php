@@ -12,7 +12,8 @@ declare(strict_types=1);
  * mySites.guru Connection Health Check
  *
  * This check verifies whether the site is connected to mySites.guru monitoring
- * by looking for the bfnetwork plugin folder in the filesystem.
+ * by looking for the bfnetwork plugin folder in the filesystem and confirming
+ * that the bfnetwork system plugin is enabled in Joomla.
  *
  * WHY THIS CHECK IS IMPORTANT:
  * mySites.guru provides 24/7 automated monitoring of your Joomla site's health,
@@ -22,11 +23,15 @@ declare(strict_types=1);
  *
  * RESULT MEANINGS:
  *
- * GOOD: The bfnetwork plugin folder exists at plugins/system/bfnetwork.
- *       Your site is connected to mySites.guru monitoring.
+ * GOOD: The bfnetwork plugin folder exists at plugins/system/bfnetwork and the
+ *       plugin is enabled. Your site is connected to mySites.guru monitoring.
  *
  * WARNING (not found): No bfnetwork plugin folder detected. Consider connecting
  *                      your site to monitor unlimited Joomla sites from one dashboard.
+ *
+ * WARNING (disabled): The bfnetwork folder exists, but the plugin is disabled or
+ *                     not registered in the extensions table, so mySites.guru
+ *                     cannot reach the site. Enable the plugin or reinstall the connector.
  *
  * CRITICAL: This check does not return critical status.
  */
@@ -44,7 +49,7 @@ use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
  * mySites.guru Connection Health Check
  *
  * Verifies whether this Joomla site is connected to mySites.guru monitoring service
- * by checking for the bfnetwork plugin folder.
+ * by checking for the bfnetwork plugin folder and that the plugin is enabled.
  *
  * @subpackage  HealthChecker.MySitesGuru.Checks
  * @since       1.0.0
@@ -132,16 +137,18 @@ final class MySitesGuruConnectionCheck extends AbstractHealthCheck
      * Performs the actual health check logic.
      *
      * Checks if the site is connected to mySites.guru by looking for the
-     * bfnetwork plugin folder at plugins/system/bfnetwork.
+     * bfnetwork plugin folder at plugins/system/bfnetwork and confirming that
+     * the plugin is enabled in the #__extensions table.
      *
      * Check logic flow:
-     * 1. Check if bfnetwork folder exists
-     * 2. If folder exists -> GOOD (connected)
-     * 3. If folder not found -> WARNING (not connected)
+     * 1. If folder not found -> WARNING (not connected)
+     * 2. If folder exists but the plugin is disabled or not registered -> WARNING (disabled)
+     * 3. If folder exists and the plugin is enabled -> GOOD (connected)
      *
      * Result scenarios:
-     * - GOOD: The bfnetwork plugin folder exists
+     * - GOOD: The bfnetwork plugin folder exists and the plugin is enabled
      * - WARNING (not found): No bfnetwork plugin folder detected
+     * - WARNING (disabled): The folder exists but the plugin is disabled or not registered
      *
      * @return HealthCheckResult Result object containing status and description
      *
@@ -151,10 +158,39 @@ final class MySitesGuruConnectionCheck extends AbstractHealthCheck
     {
         $bfnetworkPath = $this->getBfnetworkPath();
 
-        if (is_dir($bfnetworkPath)) {
-            return $this->good(Text::_('PLG_HEALTHCHECKER_MYSITESGURU_CHECK_MYSITESGURU_CONNECTION_GOOD'));
+        if (! is_dir($bfnetworkPath)) {
+            return $this->warning(Text::_('PLG_HEALTHCHECKER_MYSITESGURU_CHECK_MYSITESGURU_CONNECTION_WARNING'));
         }
 
-        return $this->warning(Text::_('PLG_HEALTHCHECKER_MYSITESGURU_CHECK_MYSITESGURU_CONNECTION_WARNING'));
+        if (! $this->isBfnetworkPluginEnabled()) {
+            return $this->warning(
+                Text::_('PLG_HEALTHCHECKER_MYSITESGURU_CHECK_MYSITESGURU_CONNECTION_WARNING_DISABLED'),
+            );
+        }
+
+        return $this->good(Text::_('PLG_HEALTHCHECKER_MYSITESGURU_CHECK_MYSITESGURU_CONNECTION_GOOD'));
+    }
+
+    /**
+     * Whether the bfnetwork system plugin is registered and enabled in #__extensions.
+     *
+     * A leftover folder after a partial uninstall, or a plugin switched off in
+     * Plugin Manager, means mySites.guru cannot reach the site even though the
+     * files are still present.
+     */
+    private function isBfnetworkPluginEnabled(): bool
+    {
+        $database = $this->requireDatabase();
+
+        $query = $database->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($database->quoteName('#__extensions'))
+            ->where($database->quoteName('type') . ' = ' . $database->quote('plugin'))
+            ->where($database->quoteName('folder') . ' = ' . $database->quote('system'))
+            ->where($database->quoteName('element') . ' = ' . $database->quote('bfnetwork'))
+            ->where($database->quoteName('enabled') . ' = 1');
+
+        return (int) $database->setQuery($query)
+            ->loadResult() > 0;
     }
 }
