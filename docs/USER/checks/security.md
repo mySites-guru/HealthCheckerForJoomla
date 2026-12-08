@@ -1,12 +1,12 @@
 ---
-description: "21 security health checks for Joomla: SSL, file permissions, password policies, two-factor auth, admin protection, and more."
+description: "22 security health checks for Joomla: SSL, file permissions, password policies, two-factor auth, admin protection, and more."
 ---
 
 # Security Checks
 
 Security checks evaluate your site's protection against common vulnerabilities and attacks. These checks are critical for protecting your site and user data.
 
-**Total checks in this category: 21**
+**Total checks in this category: 22**
 
 ## Security Headers (6 checks)
 
@@ -91,7 +91,7 @@ Controls browser features.
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 ```
 
-## File System Security (7 checks)
+## File System Security (8 checks)
 
 ### configuration.php Permissions
 Checks config file is read-only.
@@ -114,6 +114,17 @@ Verifies config is in root directory.
 - **Critical**: Accessible via web browser
 
 **Why it matters**: Config file contains database credentials.
+
+### Configuration Backup Files
+Looks in the site root for old copies of `configuration.php`, such as `configuration.php.bak`, `configuration.php.old`, `configuration.php~`, `configuration.bak` or `configuration_old.php`. Any file whose name contains "configuration", other than `configuration.php` itself, is reported.
+
+- **Good**: `configuration.php` is the only configuration file in the site root
+- **Warning**: Copies that still end in `.php` were found (e.g. `configuration_old.php`), or the site root could not be listed
+- **Critical**: Copies with any other extension were found (e.g. `configuration.php.bak`, `configuration.txt`)
+
+**Why it matters**: The web server runs `configuration.php` as PHP, so it returns nothing. A copy named `configuration.php.bak` is usually sent as plain text or a download, so anyone who guesses the name can read your database password and secret key with a single request. Copies ending in `.php` are not shown, but they keep old credentials on the server.
+
+**How to fix**: Delete the listed files. If a non-PHP copy has been on a public site, change the database password and other credentials it contains.
 
 ### Writable Directories Audit
 Identifies web-writable directories.

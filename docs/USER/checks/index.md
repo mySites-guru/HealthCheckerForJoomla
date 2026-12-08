@@ -18,12 +18,12 @@ This page provides a complete reference of all health checks included in Health 
 - [Database](#database) (17 checks)
 - [Extensions](#extensions) (17 checks)
 - [Performance](#performance) (10 checks)
-- [Security](#security) (21 checks)
+- [Security](#security) (22 checks)
 - [SEO](#seo) (12 checks)
 - [System & Hosting](#system-hosting) (36 checks)
 - [Users](#users) (12 checks)
 
-**Note:** The core plugin provides **136 checks** across these 8 categories. Additional plugins may add more checks.
+**Note:** The core plugin provides **137 checks** across these 8 categories. Additional plugins may add more checks.
 
 ---
 
@@ -125,6 +125,7 @@ Checks for security vulnerabilities, configuration issues, and attack vectors.
 | **Action Logs Enabled** | Action logs enabled & recording | Action logs disabled | - |
 | **Admin Username** | No "admin" or "administrator" accounts | Super admin using common username | - |
 | **API Authentication** | API tokens properly configured | API authentication weak/missing | API publicly accessible without auth |
+| **Configuration Backup Files** | No copies of configuration.php in site root | Copies ending in .php found (e.g. configuration_old.php) | Copies with other extensions found (e.g. configuration.php.bak) |
 | **configuration.php Permissions** | File permissions 444 (read-only) | File writable (644/666) | File publicly writable (777) |
 | **Content Security Policy** | CSP headers configured | No CSP headers | - |
 | **CORS Configuration** | CORS properly restricted | CORS allows all origins (*) | - |

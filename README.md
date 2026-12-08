@@ -87,7 +87,7 @@ composer phpstan      # Static analysis (Level 8)
 | Component | Status |
 |-----------|--------|
 | Core Infrastructure | ✅ Complete |
-| Core Checks (136 files) | ✅ Complete |
+| Core Checks (137 files) | ✅ Complete |
 | Dashboard Module | ✅ Complete |
 | Example Plugin (SDK) | ✅ Complete |
 | MySites.guru Integration | ✅ Complete |
@@ -101,7 +101,7 @@ composer phpstan      # Static analysis (Level 8)
 ```
 Health Checker Architecture
 ├── Component (com_healthchecker)           - Admin UI, event dispatcher, services
-├── Core Plugin (plg_healthchecker_core)    - 136 built-in checks
+├── Core Plugin (plg_healthchecker_core)    - 137 built-in checks
 ├── Module (mod_healthchecker)              - Dashboard widget
 └── Optional Integrations
     ├── Akeeba Backup plugin                - Backup monitoring
