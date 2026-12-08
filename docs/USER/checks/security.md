@@ -1,12 +1,12 @@
 ---
-description: "21 security health checks for Joomla: SSL, file permissions, password policies, two-factor auth, admin protection, and more."
+description: "22 security health checks for Joomla: SSL, file permissions, password policies, two-factor auth, admin protection, and more."
 ---
 
 # Security Checks
 
 Security checks evaluate your site's protection against common vulnerabilities and attacks. These checks are critical for protecting your site and user data.
 
-**Total checks in this category: 21**
+**Total checks in this category: 22**
 
 ## Security Headers (6 checks)
 
@@ -152,6 +152,17 @@ Detects placeholder index files (index.html, index.htm, default.html, etc.) in t
 **Why it matters**: Hosting providers often place default placeholder files like `index.html` in the web root. These can be served by direct request and potentially indexed by search engines, exposing hosting provider branding or blank pages instead of your Joomla content.
 
 **How to fix**: Delete the listed files from your site root directory.
+
+### Leftover Restore Files
+Looks in the site root (not in subfolders) for files and folders left behind by a site transfer or restoration.
+
+- **Good**: Nothing found
+- **Warning**: Lower risk leftovers: Akeeba Kickstart 9.0.1 or later that is password protected or refuses to run under its current name, Kickstart language files (`*.kickstart.ini`), password files (`*.json.php`) or the `kicktemp` folder without the script, and generic archives (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.gz`, `.bz2`, `.7z`, `.rar`, `.bak`)
+- **Critical**: An Akeeba Kickstart script that can run without a password (found by name or by its signature, so renamed copies are found too), an `installation` folder, Akeeba backup archives (`.jpa`, `.jps` and their parts `.j01`, `.j02`, ...) or SQL dumps (`.sql`, `.sql.gz`, ...)
+
+**Why it matters**: Kickstart lets anyone who knows its URL extract any archive on the server and overwrite your site. Before Kickstart 9.0.1 (December 2025) the free version had no password and no filename protection at all, so a forgotten `kickstart.php` can sit on a site for years. A leftover `installation` folder lets anyone run the installer again, and backup archives and SQL dumps in the web root can be downloaded together with `configuration.php` and your whole database.
+
+**How to fix**: Delete the listed files and folders, or move backups out of the web root. After a restoration with Kickstart, always use its **Clean Up** button.
 
 ### .htaccess Present
 Verifies .htaccess file exists and is configured.
