@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace HealthChecker\Tests\Unit\Plugin\MySitesGuru\Checks;
 
+use HealthChecker\Tests\Utilities\MockDatabaseFactory;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
 use MySitesGuru\HealthChecker\Plugin\MySitesGuru\Checks\MySitesGuruConnectionCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -74,11 +75,47 @@ class MySitesGuruConnectionCheckTest extends TestCase
         // Create temp directory to simulate bfnetwork folder
         mkdir($this->tempDir, 0755, true);
         $this->mySitesGuruConnectionCheck->setBfnetworkPath($this->tempDir);
+        $this->mySitesGuruConnectionCheck->setDatabase(MockDatabaseFactory::createWithResult(1));
 
         $healthCheckResult = $this->mySitesGuruConnectionCheck->run();
 
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
         $this->assertStringContainsString('CONNECTION_GOOD', $healthCheckResult->description);
+    }
+
+    public function testRunReturnsWarningWhenBfnetworkPluginDisabled(): void
+    {
+        mkdir($this->tempDir, 0755, true);
+        $this->mySitesGuruConnectionCheck->setBfnetworkPath($this->tempDir);
+        $this->mySitesGuruConnectionCheck->setDatabase(MockDatabaseFactory::createWithResult(0));
+
+        $healthCheckResult = $this->mySitesGuruConnectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('CONNECTION_WARNING_DISABLED', $healthCheckResult->description);
+    }
+
+    public function testRunDoesNotQueryDatabaseWhenBfnetworkFolderNotFound(): void
+    {
+        $this->mySitesGuruConnectionCheck->setBfnetworkPath('/non/existent/path/bfnetwork');
+
+        $healthCheckResult = $this->mySitesGuruConnectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('CONNECTION_WARNING', $healthCheckResult->description);
+        $this->assertStringNotContainsString('CONNECTION_WARNING_DISABLED', $healthCheckResult->description);
+        $this->assertStringNotContainsString('CHECK_ERROR', $healthCheckResult->description);
+    }
+
+    public function testRunReturnsWarningWhenFolderExistsButNoDatabase(): void
+    {
+        mkdir($this->tempDir, 0755, true);
+        $this->mySitesGuruConnectionCheck->setBfnetworkPath($this->tempDir);
+
+        $healthCheckResult = $this->mySitesGuruConnectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('CHECK_ERROR', $healthCheckResult->description);
     }
 
     public function testResultHasCorrectSlug(): void
@@ -121,6 +158,7 @@ class MySitesGuruConnectionCheckTest extends TestCase
     {
         mkdir($this->tempDir, 0755, true);
         $this->mySitesGuruConnectionCheck->setBfnetworkPath($this->tempDir);
+        $this->mySitesGuruConnectionCheck->setDatabase(MockDatabaseFactory::createWithResult(1));
 
         $healthCheckResult = $this->mySitesGuruConnectionCheck->run();
 
