@@ -286,6 +286,11 @@ final class LeftoverRestoreFilesCheck extends AbstractHealthCheck
         return $firstLine !== false && trim($firstLine) === '<?php die(); ?>';
     }
 
+    /**
+     * Read the first bytes of a file, or an empty string when it cannot be read.
+     *
+     * @param positive-int $bytes
+     */
     private function readHead(string $path, int $bytes = self::SIGNATURE_BYTES): string
     {
         $handle = @fopen($path, 'rb');
