@@ -196,10 +196,12 @@ Checks if XML sitemap exists.
 ## Content SEO (2 checks)
 
 ### Images Missing Alt Text
-Scans for images without alt attributes.
+Scans published articles for images without alt attributes.
 
-- **Good**: All images have descriptive alt text
-- **Warning**: Images missing alt text
+- **Good**: All images have alt text, or are marked as decorative
+- **Warning**: Images missing alt text, or with alt text that is only whitespace
+
+Images with an empty alt attribute (`alt=""`) are not reported. That is the correct markup for decorative images under WCAG, and it is what Joomla's "No Description" option in the image field produces.
 
 **Why it matters**: Alt text helps:
 - Accessibility for screen readers

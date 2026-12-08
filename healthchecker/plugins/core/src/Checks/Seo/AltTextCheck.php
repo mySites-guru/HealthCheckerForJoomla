@@ -23,13 +23,16 @@ declare(strict_types=1);
  *
  * RESULT MEANINGS:
  *
- * GOOD: Either no images with missing alt text were found, or only a small
- * number (10 or fewer) were detected. Small numbers are noted as informational
- * since some images (decorative) may intentionally have empty alt attributes.
+ * An image is reported when its alt attribute is missing, or when it is present
+ * but contains only whitespace. An empty alt attribute (alt="" or a bare alt) is
+ * the correct WCAG markup for decorative images, so it is not reported.
  *
- * WARNING: More than 10 images across published articles are missing alt text.
- * This indicates a systemic issue that should be addressed. Review articles
- * and add descriptive alt text to all meaningful images.
+ * GOOD: No images with missing alt text were found in published articles.
+ *
+ * WARNING: One or more images are missing alt text. When more than 10 images
+ * are affected, the message also reports how many articles contain them, as
+ * this indicates a systemic issue. Review the articles and add descriptive alt
+ * text to all meaningful images.
  *
  * CRITICAL: This check does not return critical status.
  */
@@ -74,9 +77,8 @@ final class AltTextCheck extends AbstractHealthCheck
      * Perform the alt text health check.
      *
      * Scans all published articles for images missing alt text attributes.
-     * Uses regex patterns to detect img tags without alt attributes or with
-     * empty alt values. Returns WARNING if more than 10 images are missing
-     * alt text to indicate a systemic accessibility/SEO issue.
+     * Returns WARNING when any image is missing alt text; above 10 images the
+     * message also reports the number of affected articles.
      *
      * @return HealthCheckResult The check result with status and description
      */
@@ -107,22 +109,12 @@ final class AltTextCheck extends AbstractHealthCheck
             // Combine intro and full text to check all article content
             $content = $article->introtext . $article->fulltext;
 
-            // Find all img tags using regex pattern that matches any image tag
-            if (preg_match_all('/<img\s[^>]*>/i', $content, $matches)) {
-                foreach ($matches[0] as $imgTag) {
-                    // Check if alt attribute is missing or contains only whitespace.
-                    // Pattern looks for alt= followed by non-empty, non-whitespace content.
-                    // If this pattern doesn't match, the alt is missing/empty/whitespace-only.
-                    // This is critical for screen readers and SEO image indexing.
-                    if (in_array(preg_match('/\salt\s*=\s*["\'][^"\'\s]+/i', $imgTag), [0, false], true)) {
-                        $totalImagesWithoutAlt++;
-                    }
-                }
-            }
+            $imagesWithoutAlt = $this->countImagesWithoutAlt($content);
 
-            // Track which articles have at least one problematic image.
-            // Uses negative lookahead to match img tags that don't have proper alt attributes.
-            if (preg_match('/<img\s(?![^>]*\salt\s*=\s*["\'][^"\']+["\'])[^>]*>/i', $content)) {
+            // Images and articles are counted from the same result, so the two
+            // numbers in the warning always agree with each other.
+            if ($imagesWithoutAlt > 0) {
+                $totalImagesWithoutAlt += $imagesWithoutAlt;
                 $articlesWithMissingAlt++;
             }
         }
@@ -149,5 +141,69 @@ final class AltTextCheck extends AbstractHealthCheck
 
         // All images in published articles have alt text - excellent for accessibility and SEO.
         return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SEO_ALT_TEXT_GOOD'));
+    }
+
+    /**
+     * Count the img tags in a piece of HTML that are missing alt text.
+     *
+     * An image counts as missing alt text when it has no alt attribute, or when
+     * the alt value contains only whitespace. An empty value (alt="", alt='' or a
+     * bare alt attribute) marks a decorative image under WCAG and is accepted.
+     *
+     * @param string $content The HTML to scan
+     *
+     * @return int The number of images missing alt text
+     */
+    private function countImagesWithoutAlt(string $content): int
+    {
+        if (\in_array(preg_match_all('/<img\s[^>]*>/i', $content, $matches), [0, false], true)) {
+            return 0;
+        }
+
+        $count = 0;
+
+        foreach ($matches[0] as $imgTag) {
+            $altValue = $this->getAltValue($imgTag);
+
+            // No alt attribute at all, or whitespace-only alt text. An empty alt
+            // is valid decorative markup and is not counted.
+            if ($altValue === null || ($altValue !== '' && trim($altValue) === '')) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Read the alt attribute of a single img tag.
+     *
+     * The tag is split into attributes, so an "alt" that appears inside another
+     * attribute's value (for example title="no alt here") or as part of another
+     * name (data-alt) is not mistaken for the alt attribute.
+     *
+     * @param string $imgTag A complete img tag
+     *
+     * @return string|null The alt value ('' for a bare or empty alt), or null when absent
+     */
+    private function getAltValue(string $imgTag): ?string
+    {
+        // Drop "<img" and the closing ">" or "/>", leaving only the attributes.
+        $attributes = (string) preg_replace('/^<img|\/?>$/i', '', $imgTag);
+
+        preg_match_all(
+            '/([^\s=\/>"\']+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+)))?/',
+            $attributes,
+            $matches,
+            PREG_SET_ORDER,
+        );
+
+        foreach ($matches as $match) {
+            if (strtolower($match[1]) === 'alt') {
+                return ($match[2] ?? '') . ($match[3] ?? '') . ($match[4] ?? '');
+            }
+        }
+
+        return null;
     }
 }
