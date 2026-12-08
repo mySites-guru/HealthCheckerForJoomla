@@ -74,7 +74,7 @@ The main component provides:
 **Location**: `administrator/components/com_healthchecker/`
 
 ### Core Plugin (plg_healthchecker_core)
-Contains 136 health checks organized in 8+ categories.
+Contains 137 health checks organized in 8+ categories.
 
 **Location**: `plugins/healthchecker/core/`
 

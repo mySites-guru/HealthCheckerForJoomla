@@ -18,7 +18,7 @@ This guide explains how to set up a local development environment for working on
 │   ├── component/          # com_healthchecker
 │   ├── module/             # mod_healthchecker
 │   └── plugins/            # All plugins
-│       ├── core/           # 136 check files
+│       ├── core/           # 137 check files
 │       ├── example/        # SDK reference
 │       ├── mysitesguru/    # mySites.guru integration
 │       ├── akeebabackup/   # Akeeba Backup monitoring

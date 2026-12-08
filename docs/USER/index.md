@@ -43,7 +43,7 @@ Health Checker for Joomla is a comprehensive monitoring extension that checks yo
 
 ## Quick Overview
 
-- **136 built-in checks** across 8+ categories
+- **137 built-in checks** across 8+ categories
 - **Dashboard Widget** showing Critical/Warning/Good counts at a glance
 - **Detailed Reports** with filtering by status and category
 - **Export Functionality** in JSON and HTML formats

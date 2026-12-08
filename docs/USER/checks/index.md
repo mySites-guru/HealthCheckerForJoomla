@@ -23,7 +23,7 @@ This page provides a complete reference of all health checks included in Health 
 - [System & Hosting](#system-hosting) (36 checks)
 - [Users](#users) (12 checks)
 
-**Note:** The core plugin provides **136 checks** across these 8 categories. Additional plugins may add more checks.
+**Note:** The core plugin provides **137 checks** across these 8 categories. Additional plugins may add more checks.
 
 ---
 

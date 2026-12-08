@@ -2,7 +2,7 @@
 
 This is the **canonical source** for all health checks. Any changes to checks should be made here first.
 
-**Total: 136 checks across 8+ categories**
+**Total: 137 checks across 8+ categories**
 
 > **Note**: No SSL/certificate checks - these are infrastructure-level concerns handled by hosting.
 
@@ -93,6 +93,7 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 ### File System Security
 - configuration.php Permissions
 - .htaccess Protection
+- Configuration Backup Files
 
 ### Joomla Security Settings
 - Debug Mode Disabled
@@ -233,10 +234,10 @@ This is the **canonical source** for all health checks. Any changes to checks sh
 |----------|--------|
 | System & Hosting | 36 |
 | Database | 17 |
-| Security | 21 |
+| Security | 22 |
 | Users | 12 |
 | Extensions | 17 |
 | Performance | 10 |
 | SEO | 12 |
 | Content Quality | 11 |
-| **Total** | **136** |
+| **Total** | **137** |
