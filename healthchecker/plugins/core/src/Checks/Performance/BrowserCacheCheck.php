@@ -100,7 +100,10 @@ final class BrowserCacheCheck extends AbstractHealthCheck
 
         if (! $webServer->readsHtaccess()) {
             return $this->good(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_NO_HTACCESS', $webServer->getLabel()),
+                Text::sprintf(
+                    'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_NO_HTACCESS',
+                    $webServer->getLabel(),
+                ),
             );
         }
 
@@ -187,7 +190,10 @@ final class BrowserCacheCheck extends AbstractHealthCheck
 
             if ($methods !== []) {
                 return $this->good(
-                    Text::sprintf('COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_IIS', implode(', ', $methods)),
+                    Text::sprintf(
+                        'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_IIS',
+                        implode(', ', $methods),
+                    ),
                 );
             }
         }

@@ -327,7 +327,10 @@ HTACCESS;
         $healthCheckResult = $this->browserCacheCheck->run();
 
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
-        $this->assertSame('COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_IIS', $healthCheckResult->description);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_IIS',
+            $healthCheckResult->description,
+        );
     }
 
     public function testIisGoodWhenWebConfigHasCacheControlHeader(): void

@@ -132,7 +132,12 @@ XML);
     public function testServerEnvironmentReturnsInjectedReader(): void
     {
         $iisApplicationHostConfig = new IisApplicationHostConfig($this->configPath);
-        $serverEnvironment = new ServerEnvironment('Windows', 'Microsoft-IIS/10.0', 'cgi-fcgi', $iisApplicationHostConfig);
+        $serverEnvironment = new ServerEnvironment(
+            'Windows',
+            'Microsoft-IIS/10.0',
+            'cgi-fcgi',
+            $iisApplicationHostConfig,
+        );
 
         $this->assertSame($iisApplicationHostConfig, $serverEnvironment->getIisApplicationHostConfig());
     }

@@ -162,7 +162,10 @@ final class HttpsRedirectCheck extends AbstractHealthCheck
             }
 
             return $this->critical(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_CRITICAL_SERVER', $webServer->getLabel()),
+                Text::sprintf(
+                    'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_CRITICAL_SERVER',
+                    $webServer->getLabel(),
+                ),
             );
         }
 
