@@ -112,7 +112,11 @@ final class LeftoverRestoreFilesCheck extends AbstractHealthCheck
         $kickstartScripts = [];
 
         foreach ($entries as $entry) {
-            if ($entry === '.' || $entry === '..') {
+            if ($entry === '.') {
+                continue;
+            }
+
+            if ($entry === '..') {
                 continue;
             }
 
@@ -172,7 +176,11 @@ final class LeftoverRestoreFilesCheck extends AbstractHealthCheck
         foreach ($entries as $entry) {
             $lower = strtolower($entry);
 
-            if (! str_ends_with($lower, '.json.php') || ! is_file($root . '/' . $entry)) {
+            if (! str_ends_with($lower, '.json.php')) {
+                continue;
+            }
+
+            if (! is_file($root . '/' . $entry)) {
                 continue;
             }
 
