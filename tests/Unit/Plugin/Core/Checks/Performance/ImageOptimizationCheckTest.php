@@ -111,11 +111,11 @@ class ImageOptimizationCheckTest extends TestCase
         $this->assertStringContainsString('IMAGE_OPTIMIZATION_WARNING', $healthCheckResult->description);
     }
 
-    public function testRunReportsCountOnlyForManyOversizedImages(): void
+    public function testRunReportsLargestAndRemainingCountForManyOversizedImages(): void
     {
         mkdir($this->imagesPath, 0777, true);
 
-        // Create more than 10 large images
+        // Create more large images than are listed by name
         for ($i = 1; $i <= 12; $i++) {
             $this->createTestImage($this->imagesPath . sprintf('/large%d.jpg', $i), 600 * 1024);
         }
@@ -124,9 +124,57 @@ class ImageOptimizationCheckTest extends TestCase
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
         $this->assertStringContainsString('IMAGE_OPTIMIZATION_WARNING_2', $healthCheckResult->description);
+    }
+
+    public function testRunUsesListAndRemainingCountAsSoonAsMoreThanFiveImages(): void
+    {
+        mkdir($this->imagesPath, 0777, true);
+
+        for ($i = 1; $i <= 6; $i++) {
+            $this->createTestImage($this->imagesPath . sprintf('/large%d.jpg', $i), 600 * 1024);
+        }
+
+        $healthCheckResult = $this->imageOptimizationCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
         $this->assertStringContainsString('IMAGE_OPTIMIZATION_WARNING_2', $healthCheckResult->description);
-        // Should NOT list individual files when count > 10
-        $this->assertStringNotContainsString('large1.jpg', $healthCheckResult->description);
+    }
+
+    public function testFindLargeImagesReturnsLargestFirst(): void
+    {
+        mkdir($this->imagesPath, 0777, true);
+
+        $this->createTestImage($this->imagesPath . '/medium.jpg', 700 * 1024);
+        $this->createTestImage($this->imagesPath . '/small.jpg', 600 * 1024);
+        $this->createTestImage($this->imagesPath . '/huge.png', 900 * 1024);
+        $this->createTestImage($this->imagesPath . '/tiny.jpg', 10 * 1024);
+
+        [$largeImages, $limitReached] = $this->callFindLargeImages();
+
+        $this->assertSame(['images/huge.png', 'images/medium.jpg', 'images/small.jpg'], $largeImages);
+        $this->assertFalse($limitReached);
+    }
+
+    public function testNonImageFilesDoNotCountTowardsScanLimit(): void
+    {
+        mkdir($this->imagesPath, 0777, true);
+
+        // Plenty of non-image files that used to exhaust the 1000-file limit
+        for ($i = 1; $i <= 1005; $i++) {
+            $this->createTestImage($this->imagesPath . sprintf('/doc%d.html', $i), 10);
+        }
+
+        $this->createTestImage($this->imagesPath . '/large.jpg', 600 * 1024);
+
+        [$largeImages, $limitReached] = $this->callFindLargeImages();
+
+        $this->assertSame(['images/large.jpg'], $largeImages);
+        $this->assertFalse($limitReached);
+
+        $healthCheckResult = $this->imageOptimizationCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString('IMAGE_OPTIMIZATION_WARNING_3', $healthCheckResult->description);
     }
 
     public function testRunIgnoresNonImageFiles(): void
@@ -360,6 +408,18 @@ class ImageOptimizationCheckTest extends TestCase
         // Should still find the large image and report warning
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
         $this->assertStringContainsString('IMAGE_OPTIMIZATION_WARNING_3', $healthCheckResult->description);
+    }
+
+    /**
+     * Call the private findLargeImages() scanner on the test images directory.
+     *
+     * @return array{0: array<string>, 1: bool}
+     */
+    private function callFindLargeImages(): array
+    {
+        $reflectionMethod = new \ReflectionMethod($this->imageOptimizationCheck, 'findLargeImages');
+
+        return $reflectionMethod->invoke($this->imageOptimizationCheck, $this->imagesPath);
     }
 
     /**
