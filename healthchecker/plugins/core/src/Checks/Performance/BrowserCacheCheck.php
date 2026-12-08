@@ -200,7 +200,11 @@ final class BrowserCacheCheck extends AbstractHealthCheck
 
         $warning = Text::_(match (true) {
             ! file_exists($webConfigPath) => 'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING_IIS',
-            in_array($webConfigContent, ['', false], true) => 'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING_IIS_2',
+            in_array(
+                $webConfigContent,
+                ['', false],
+                true,
+            ) => 'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING_IIS_2',
             default => 'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING_IIS_3',
         });
 

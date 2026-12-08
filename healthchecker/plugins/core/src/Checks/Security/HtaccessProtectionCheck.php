@@ -175,7 +175,9 @@ final class HtaccessProtectionCheck extends AbstractHealthCheck
         $webConfigPath = JPATH_ROOT . '/web.config';
 
         if (! file_exists($webConfigPath)) {
-            return $this->iisWarningUnlessServerRules('COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS');
+            return $this->iisWarningUnlessServerRules(
+                'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS',
+            );
         }
 
         $webConfigContent = file_get_contents($webConfigPath);
