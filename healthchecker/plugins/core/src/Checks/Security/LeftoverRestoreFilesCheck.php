@@ -208,7 +208,10 @@ final class LeftoverRestoreFilesCheck extends AbstractHealthCheck
 
         if ($warning !== []) {
             return $this->warning(
-                Text::sprintf('COM_HEALTHCHECKER_CHECK_SECURITY_LEFTOVER_RESTORE_FILES_WARNING', implode(', ', $warning)),
+                Text::sprintf(
+                    'COM_HEALTHCHECKER_CHECK_SECURITY_LEFTOVER_RESTORE_FILES_WARNING',
+                    implode(', ', $warning),
+                ),
             );
         }
 
