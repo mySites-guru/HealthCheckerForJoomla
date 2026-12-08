@@ -150,13 +150,89 @@ class AltTextCheckTest extends TestCase
         );
     }
 
-    public function testRunWithEmptyAltTextReturnsWarning(): void
+    public function testRunWithEmptyAltTextReturnsGood(): void
+    {
+        // alt="" marks a decorative image under WCAG and is not an error.
+        $articles = [
+            (object) [
+                'id' => 1,
+                'title' => 'Test Article',
+                'introtext' => '<img src="image.jpg" alt=""><img src="spacer.gif" alt=\'\'>',
+                'fulltext' => '',
+            ],
+        ];
+        $database = MockDatabaseFactory::createWithObjectList($articles);
+        $this->altTextCheck->setDatabase($database);
+
+        $healthCheckResult = $this->altTextCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testRunWithBareAltAttributeReturnsGood(): void
     {
         $articles = [
             (object) [
                 'id' => 1,
                 'title' => 'Test Article',
-                'introtext' => '<img src="image.jpg" alt="">',
+                'introtext' => '<img src="image.jpg" alt>',
+                'fulltext' => '<img alt src="image2.jpg" />',
+            ],
+        ];
+        $database = MockDatabaseFactory::createWithObjectList($articles);
+        $this->altTextCheck->setDatabase($database);
+
+        $healthCheckResult = $this->altTextCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testRunWithManyDecorativeImagesReturnsGood(): void
+    {
+        $articles = [];
+        for ($i = 1; $i <= 15; $i++) {
+            $articles[] = (object) [
+                'id' => $i,
+                'title' => 'Article ' . $i,
+                'introtext' => '<img src="divider.png" alt="">',
+                'fulltext' => '',
+            ];
+        }
+
+        $database = MockDatabaseFactory::createWithObjectList($articles);
+        $this->altTextCheck->setDatabase($database);
+
+        $healthCheckResult = $this->altTextCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testRunWithUnquotedAltTextReturnsGood(): void
+    {
+        $articles = [
+            (object) [
+                'id' => 1,
+                'title' => 'Test Article',
+                'introtext' => '<img src=image.jpg alt=Logo>',
+                'fulltext' => '',
+            ],
+        ];
+        $database = MockDatabaseFactory::createWithObjectList($articles);
+        $this->altTextCheck->setDatabase($database);
+
+        $healthCheckResult = $this->altTextCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testRunIgnoresAltInsideOtherAttributes(): void
+    {
+        // Neither data-alt nor the word "alt" inside a title counts as an alt attribute.
+        $articles = [
+            (object) [
+                'id' => 1,
+                'title' => 'Test Article',
+                'introtext' => '<img data-alt="Logo" title="has alt text" src="image.jpg">',
                 'fulltext' => '',
             ],
         ];
@@ -166,6 +242,37 @@ class AltTextCheckTest extends TestCase
         $healthCheckResult = $this->altTextCheck->run();
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString(
+            'COM_HEALTHCHECKER_CHECK_SEO_ALT_TEXT_WARNING_2',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testRunWithManyWhitespaceOnlyAltTextsInOneArticleReturnsWarning(): void
+    {
+        // Whitespace-only alt text is counted for both images and articles.
+        $articles = [
+            (object) [
+                'id' => 1,
+                'title' => 'Test Article',
+                'introtext' => str_repeat('<img src="image.jpg" alt="  ">', 11),
+                'fulltext' => '',
+            ],
+        ];
+        $database = MockDatabaseFactory::createWithObjectList($articles);
+        $this->altTextCheck->setDatabase($database);
+
+        $healthCheckResult = $this->altTextCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertStringContainsString(
+            'COM_HEALTHCHECKER_CHECK_SEO_ALT_TEXT_WARNING',
+            $healthCheckResult->description,
+        );
+        $this->assertStringNotContainsString(
+            'COM_HEALTHCHECKER_CHECK_SEO_ALT_TEXT_WARNING_2',
+            $healthCheckResult->description,
+        );
     }
 
     public function testRunWithWhitespaceOnlyAltTextReturnsWarning(): void
