@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\Security;
 
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\IisApplicationHostConfig;
 use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\Security\HtaccessProtectionCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -58,6 +59,10 @@ class HtaccessProtectionCheckTest extends TestCase
 
         if (file_exists($this->webConfigPath())) {
             unlink($this->webConfigPath());
+        }
+
+        if (file_exists(JPATH_ROOT . '/applicationHost.config')) {
+            unlink(JPATH_ROOT . '/applicationHost.config');
         }
     }
 
@@ -361,8 +366,8 @@ HTACCESS;
         $healthCheckResult = $this->htaccessProtectionCheck->run();
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
-        $this->assertSame(
-            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS',
+        $this->assertStringStartsWith(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS ',
             $healthCheckResult->description,
         );
     }
@@ -492,6 +497,92 @@ XML;
         $this->assertSame(
             'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING',
             $healthCheckResult->description,
+        );
+    }
+
+    public function testIisWarningSaysServerConfigCouldNotBeReadWhenUnreadable(): void
+    {
+        file_put_contents($this->webConfigPath(), '<configuration><system.webServer /></configuration>');
+        $this->useIisWithApplicationHostConfig(null);
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_3 '
+            . 'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS_SERVER_CONFIG_UNREADABLE',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisGoodWhenRewriteRulesAreInApplicationHostConfig(): void
+    {
+        // No web.config at all: the rules live at server level
+        $this->useIisWithApplicationHostConfig(
+            '<configuration><location path="Joomla"><system.webServer><rewrite><rules>'
+            . '<rule name="Joomla! Rule 1" /></rules></rewrite></system.webServer></location></configuration>',
+        );
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_GOOD_IIS_SERVER_CONFIG',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisGoodWhenGlobalRulesAreInApplicationHostConfig(): void
+    {
+        file_put_contents($this->webConfigPath(), '');
+        $this->useIisWithApplicationHostConfig(
+            '<configuration><system.webServer><rewrite><globalRules><rule name="Block exploits">'
+            . '</rule></globalRules></rewrite></system.webServer></configuration>',
+        );
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testIisPlainWarningWhenApplicationHostConfigIsReadableWithoutRules(): void
+    {
+        // Another site's rules and outbound rules give this site no protection
+        $this->useIisWithApplicationHostConfig(
+            '<configuration><system.webServer><rewrite><outboundRules><rule name="Out" /></outboundRules>'
+            . '</rewrite></system.webServer><location path="Other Site"><system.webServer><rewrite><rules>'
+            . '<rule name="Other" /></rules></rewrite></system.webServer></location></configuration>',
+        );
+
+        $healthCheckResult = $this->htaccessProtectionCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTACCESS_PROTECTION_WARNING_IIS',
+            $healthCheckResult->description,
+        );
+    }
+
+    /**
+     * Switch the check to IIS for the site "Joomla", with the given applicationHost.config content.
+     *
+     * @param string|null $content File content, or null for a file that cannot be read
+     */
+    private function useIisWithApplicationHostConfig(?string $content): void
+    {
+        $path = JPATH_ROOT . '/applicationHost.config';
+
+        if ($content !== null) {
+            file_put_contents($path, $content);
+        }
+
+        $this->htaccessProtectionCheck->setServerEnvironment(
+            new ServerEnvironment(
+                'Windows',
+                'Microsoft-IIS/10.0',
+                'cgi-fcgi',
+                new IisApplicationHostConfig($content === null ? JPATH_ROOT . '/missing.config' : $path, 'Joomla'),
+            ),
         );
     }
 

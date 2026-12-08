@@ -40,9 +40,11 @@ final class ServerEnvironment
     private ?WebServer $webServer = null;
 
     /**
-     * @param string $osFamily       Value in the format of PHP_OS_FAMILY
-     * @param string $serverSoftware Value in the format of $_SERVER['SERVER_SOFTWARE'], '' when unknown
-     * @param string $sapi           Value in the format of PHP_SAPI
+     * @param string                    $osFamily                 Value in the format of PHP_OS_FAMILY
+     * @param string                    $serverSoftware           Value in the format of $_SERVER['SERVER_SOFTWARE'], '' when unknown
+     * @param string                    $sapi                     Value in the format of PHP_SAPI
+     * @param ?IisApplicationHostConfig $iisApplicationHostConfig Reader for IIS applicationHost.config, null to
+     *                                                            locate it from the environment
      *
      * @since 3.10.0
      */
@@ -50,6 +52,7 @@ final class ServerEnvironment
         private readonly string $osFamily,
         private readonly string $serverSoftware = '',
         private readonly string $sapi = '',
+        private ?IisApplicationHostConfig $iisApplicationHostConfig = null,
     ) {}
 
     /**
@@ -132,6 +135,23 @@ final class ServerEnvironment
     public function isIis(): bool
     {
         return $this->getWebServer() === WebServer::Iis;
+    }
+
+    /**
+     * Get a reader for IIS's server-level applicationHost.config.
+     *
+     * Settings such as URL Rewrite rules and static content caching can be defined
+     * there instead of in the site's web.config. The file is usually not readable
+     * by the application pool, so the reader may return null; checks must then
+     * say they cannot see server-level settings rather than report them missing.
+     *
+     * @return IisApplicationHostConfig The reader
+     *
+     * @since 3.10.2
+     */
+    public function getIisApplicationHostConfig(): IisApplicationHostConfig
+    {
+        return $this->iisApplicationHostConfig ??= IisApplicationHostConfig::fromGlobals();
     }
 
     /**

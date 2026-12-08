@@ -11,6 +11,8 @@ declare(strict_types=1);
 namespace HealthChecker\Tests\Unit\Plugin\Core\Checks\Performance;
 
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\IisApplicationHostConfig;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\Performance\BrowserCacheCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +46,12 @@ class BrowserCacheCheckTest extends TestCase
         // Clean up .htaccess after each test
         if (file_exists($this->htaccessPath)) {
             unlink($this->htaccessPath);
+        }
+
+        foreach (['/web.config', '/applicationHost.config'] as $file) {
+            if (file_exists(JPATH_ROOT . $file)) {
+                unlink(JPATH_ROOT . $file);
+            }
         }
     }
 
@@ -289,5 +297,151 @@ HTACCESS;
 
         $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
         $this->assertStringContainsString('BROWSER_CACHE_WARNING_4', $healthCheckResult->description);
+    }
+
+    public function testIisIgnoresHtaccessAndSaysServerConfigCouldNotBeRead(): void
+    {
+        file_put_contents($this->htaccessPath, 'ExpiresByType image/png "access plus 1 year"');
+        $this->useIis(null);
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING_IIS '
+            . 'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_IIS_SERVER_CONFIG_UNREADABLE',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisGoodWhenWebConfigHasClientCache(): void
+    {
+        file_put_contents(
+            JPATH_ROOT . '/web.config',
+            '<configuration><system.webServer><staticContent>'
+            . '<clientCache cacheControlMode="UseMaxAge" cacheControlMaxAge="365.00:00:00" />'
+            . '</staticContent></system.webServer></configuration>',
+        );
+        $this->useIis(null);
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_IIS', $healthCheckResult->description);
+    }
+
+    public function testIisGoodWhenWebConfigHasCacheControlHeader(): void
+    {
+        file_put_contents(
+            JPATH_ROOT . '/web.config',
+            '<configuration><system.webServer><httpProtocol><customHeaders>'
+            . '<add name="Cache-Control" value="public, max-age=31536000" />'
+            . '</customHeaders></httpProtocol></system.webServer></configuration>',
+        );
+        $this->useIis(null);
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testIisNoControlAndNoCacheHeaderAreNotCaching(): void
+    {
+        file_put_contents(
+            JPATH_ROOT . '/web.config',
+            '<configuration><system.webServer><staticContent><clientCache cacheControlMode="NoControl" />'
+            . '</staticContent><httpProtocol><customHeaders><add name="Cache-Control" value="no-cache" />'
+            . '</customHeaders></httpProtocol></system.webServer></configuration>',
+        );
+        $this->useIis('<configuration />');
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING_IIS_3',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisEmptyWebConfigWarns(): void
+    {
+        file_put_contents(JPATH_ROOT . '/web.config', '');
+        $this->useIis('<configuration />');
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING_IIS_2',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisGoodWhenApplicationHostConfigHasClientCache(): void
+    {
+        $this->useIis(
+            '<configuration><system.webServer><staticContent><clientCache cacheControlMode="UseExpires" '
+            . 'httpExpires="Fri, 01 Jan 2027 00:00:00 GMT" /></staticContent></system.webServer></configuration>',
+        );
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_IIS_SERVER_CONFIG',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testNginxReportsNotApplicable(): void
+    {
+        $this->browserCacheCheck->setServerEnvironment(new ServerEnvironment('Linux', 'nginx/1.25.3', 'fpm-fcgi'));
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_GOOD_NO_HTACCESS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testApacheKeepsHtaccessBehaviour(): void
+    {
+        $this->browserCacheCheck->setServerEnvironment(
+            new ServerEnvironment('Linux', 'Apache/2.4.58 (Ubuntu)', 'fpm-fcgi'),
+        );
+
+        $healthCheckResult = $this->browserCacheCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_PERFORMANCE_BROWSER_CACHE_WARNING', $healthCheckResult->description);
+    }
+
+    /**
+     * Switch the check to IIS for the site "Joomla".
+     *
+     * @param string|null $applicationHostConfig applicationHost.config content, or null for an unreadable file
+     */
+    private function useIis(?string $applicationHostConfig): void
+    {
+        $path = JPATH_ROOT . '/applicationHost.config';
+
+        if ($applicationHostConfig !== null) {
+            file_put_contents($path, $applicationHostConfig);
+        }
+
+        $this->browserCacheCheck->setServerEnvironment(
+            new ServerEnvironment(
+                'Windows',
+                'Microsoft-IIS/10.0',
+                'cgi-fcgi',
+                new IisApplicationHostConfig(
+                    $applicationHostConfig === null ? JPATH_ROOT . '/missing.config' : $path,
+                    'Joomla',
+                ),
+            ),
+        );
     }
 }

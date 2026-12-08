@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace MySitesGuru\HealthChecker\Component\Administrator\Service;
 
+use Joomla\CMS\Language\Text;
+
 \defined('_JEXEC') || die;
 
 /**
@@ -55,6 +57,9 @@ enum WebServer: string
     /**
      * Human-readable name for use in check descriptions.
      *
+     * Server names are product names and stay untranslated; only Unknown is a
+     * translatable phrase.
+     *
      * @return string The display name of the web server
      */
     public function getLabel(): string
@@ -65,7 +70,7 @@ enum WebServer: string
             self::Nginx => 'nginx',
             self::Iis => 'IIS',
             self::Caddy => 'Caddy',
-            self::Unknown => 'Unknown',
+            self::Unknown => Text::_('COM_HEALTHCHECKER_WEBSERVER_UNKNOWN'),
         };
     }
 }

@@ -12,7 +12,8 @@ declare(strict_types=1);
  * HTTPS Redirect Health Check
  *
  * This check verifies that HTTP traffic is properly redirected to HTTPS. It checks
- * both Joomla's Force SSL setting and .htaccess redirect rules.
+ * Joomla's Force SSL setting and the redirect rules of the web server's per-site
+ * configuration file: .htaccess on Apache and LiteSpeed, web.config on IIS.
  *
  * WHY THIS CHECK IS IMPORTANT:
  * Even if your site supports HTTPS, users may access it via HTTP from bookmarks,
@@ -20,19 +21,28 @@ declare(strict_types=1);
  * All HTTP traffic should be automatically redirected to HTTPS to ensure encryption
  * for all visitors.
  *
+ * SERVER DETECTION:
+ * The web server is detected via AbstractHealthCheck::getServerEnvironment().
+ * - Apache, LiteSpeed, or undetectable: .htaccess is searched for redirect rules.
+ * - IIS: .htaccess is ignored; web.config is searched for a URL Rewrite rule that
+ *   redirects to https://, then applicationHost.config if it can be read.
+ * - nginx and Caddy: no file is read. A redirect there lives in the server
+ *   configuration, which Health Checker cannot inspect, and the messages say so
+ *   instead of pointing at .htaccess.
+ *
  * RESULT MEANINGS:
  *
  * GOOD: HTTPS redirect is properly configured either through Joomla's Force SSL
- *       setting (entire site) or via .htaccess redirect rules. All HTTP requests
- *       are redirected to secure HTTPS connections.
+ *       setting (entire site) or via .htaccess or web.config redirect rules. All
+ *       HTTP requests are redirected to secure HTTPS connections.
  *
  * WARNING: HTTPS is only enforced for administrator (Force SSL = 1), or the site
- *          uses HTTPS but no redirect is configured for HTTP visitors. Configure
- *          Force SSL for the entire site or add .htaccess redirect rules.
+ *          uses HTTPS but no redirect was found for HTTP visitors. Configure
+ *          Force SSL for the entire site or add a redirect rule for the server.
  *
  * CRITICAL: HTTPS redirect is not configured and the site is not using SSL. All
  *           traffic is unencrypted. Enable Force SSL in Global Configuration or
- *           configure .htaccess redirect immediately.
+ *           configure a server redirect immediately.
  */
 
 namespace MySitesGuru\HealthChecker\Plugin\Core\Checks\Security;
@@ -43,11 +53,27 @@ use Joomla\CMS\Uri\Uri;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\AbstractHealthCheck;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthCheckResult;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\WebServer;
 
 \defined('_JEXEC') || die;
 
 final class HttpsRedirectCheck extends AbstractHealthCheck
 {
+    /**
+     * Redirect found in .htaccess.
+     */
+    private const SOURCE_HTACCESS = 'htaccess';
+
+    /**
+     * Redirect found in the site's web.config.
+     */
+    private const SOURCE_WEB_CONFIG = 'web.config';
+
+    /**
+     * Redirect found in IIS applicationHost.config.
+     */
+    private const SOURCE_IIS_SERVER_CONFIG = 'applicationHost.config';
+
     /**
      * Get the unique identifier for this check.
      *
@@ -77,13 +103,14 @@ final class HttpsRedirectCheck extends AbstractHealthCheck
      * Perform the HTTPS redirect configuration check.
      *
      * Verifies that HTTP traffic is properly redirected to HTTPS to ensure all connections
-     * are encrypted. Checks both Joomla's Force SSL setting and .htaccess redirect rules.
-     * Even if a site supports HTTPS, users may access it via HTTP from bookmarks or links,
-     * leaving those connections unencrypted without a proper redirect.
+     * are encrypted. Checks Joomla's Force SSL setting and the redirect rules of the
+     * detected web server's configuration file. Even if a site supports HTTPS, users may
+     * access it via HTTP from bookmarks or links, leaving those connections unencrypted
+     * without a proper redirect.
      *
      * @return HealthCheckResult CRITICAL if no HTTPS redirect is configured and site is not using SSL,
      *                          WARNING if Force SSL is admin-only or HTTPS is used without redirect,
-     *                          GOOD if HTTPS redirect is properly configured via Force SSL or .htaccess
+     *                          GOOD if HTTPS redirect is properly configured via Force SSL or server rules
      */
     protected function performCheck(): HealthCheckResult
     {
@@ -92,23 +119,17 @@ final class HttpsRedirectCheck extends AbstractHealthCheck
         // Check if current connection is using HTTPS
         $isHttps = Uri::getInstance()->isSsl();
 
-        // Check .htaccess for HTTPS redirect rules
-        $htaccessPath = JPATH_ROOT . '/.htaccess';
-        $hasHtaccessRedirect = false;
+        $webServer = $this->getServerEnvironment()
+            ->getWebServer();
 
-        if (file_exists($htaccessPath)) {
-            $htaccessContent = file_get_contents($htaccessPath);
-
-            if ($htaccessContent !== false) {
-                // Check for common HTTPS redirect patterns in .htaccess
-                // These patterns indicate mod_rewrite rules that redirect HTTP to HTTPS
-                $hasHtaccessRedirect = (
-                    stripos($htaccessContent, 'RewriteCond %{HTTPS}') !== false ||
-                    stripos($htaccessContent, 'RewriteRule ^(.*)$ https://') !== false ||
-                    stripos($htaccessContent, 'https://%{HTTP_HOST}') !== false
-                );
-            }
-        }
+        // Set to false by findIisRedirect() when applicationHost.config is unreadable
+        $iisServerConfigReadable = true;
+        $redirectSource = match (true) {
+            $webServer->readsHtaccess() => $this->hasHtaccessRedirect() ? self::SOURCE_HTACCESS : null,
+            $webServer === WebServer::Iis => $this->findIisRedirect($iisServerConfigReadable),
+            default => null,
+        };
+        $hasServerRedirect = $redirectSource !== null;
 
         // Force SSL enabled for entire site and currently using HTTPS - optimal
         if ($forceSsl === 2 && $isHttps) {
@@ -120,9 +141,13 @@ final class HttpsRedirectCheck extends AbstractHealthCheck
             return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING'));
         }
 
-        // .htaccess redirect configured and currently using HTTPS
-        if ($hasHtaccessRedirect && $isHttps) {
-            return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD_2'));
+        // Server redirect configured and currently using HTTPS
+        if ($hasServerRedirect && $isHttps) {
+            return $this->good(Text::_(match ($redirectSource) {
+                self::SOURCE_WEB_CONFIG => 'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD_IIS',
+                self::SOURCE_IIS_SERVER_CONFIG => 'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD_IIS_SERVER_CONFIG',
+                default => 'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD_2',
+            }));
         }
 
         // Force SSL only for administrator - frontend not protected
@@ -131,16 +156,142 @@ final class HttpsRedirectCheck extends AbstractHealthCheck
         }
 
         // Not using HTTPS and no redirect configured - critical security issue
-        if (! $isHttps && $forceSsl === 0 && ! $hasHtaccessRedirect) {
-            return $this->critical(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_CRITICAL'));
+        if (! $isHttps && $forceSsl === 0 && ! $hasServerRedirect) {
+            if ($webServer->readsHtaccess()) {
+                return $this->critical(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_CRITICAL'));
+            }
+
+            return $this->critical(
+                Text::sprintf('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_CRITICAL_SERVER', $webServer->getLabel()),
+            );
         }
 
-        // Using HTTPS but no automatic redirect - users can still access via HTTP
-        if ($isHttps && $forceSsl === 0 && ! $hasHtaccessRedirect) {
-            return $this->warning(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING_3'));
+        // Using HTTPS but no automatic redirect found - users can still access via HTTP
+        if ($isHttps && $forceSsl === 0 && ! $hasServerRedirect) {
+            return $this->warning($this->noRedirectWarning($webServer, $iisServerConfigReadable));
         }
 
         // Fallback for any other configuration state
         return $this->good(Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD_3'));
+    }
+
+    /**
+     * Describe a site served over HTTPS with Force SSL off and no redirect found.
+     *
+     * @param WebServer $webServer               The detected web server
+     * @param bool      $iisServerConfigReadable Whether IIS applicationHost.config could be read
+     *
+     * @return string The translated warning
+     */
+    private function noRedirectWarning(WebServer $webServer, bool $iisServerConfigReadable): string
+    {
+        if ($webServer->readsHtaccess()) {
+            return Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING_3');
+        }
+
+        if ($webServer === WebServer::Iis) {
+            $warning = Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING_3_IIS');
+
+            if (! $iisServerConfigReadable) {
+                $warning .= ' ' . Text::_('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_IIS_SERVER_CONFIG_UNREADABLE');
+            }
+
+            return $warning;
+        }
+
+        return Text::sprintf(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING_3_NO_HTACCESS',
+            $webServer->getLabel(),
+        );
+    }
+
+    /**
+     * Whether .htaccess contains common mod_rewrite HTTP to HTTPS redirect patterns.
+     *
+     * @return bool True when a redirect pattern is found
+     */
+    private function hasHtaccessRedirect(): bool
+    {
+        $htaccessPath = JPATH_ROOT . '/.htaccess';
+
+        if (! file_exists($htaccessPath)) {
+            return false;
+        }
+
+        $htaccessContent = file_get_contents($htaccessPath);
+
+        if ($htaccessContent === false) {
+            return false;
+        }
+
+        return stripos($htaccessContent, 'RewriteCond %{HTTPS}') !== false
+            || stripos($htaccessContent, 'RewriteRule ^(.*)$ https://') !== false
+            || stripos($htaccessContent, 'https://%{HTTP_HOST}') !== false;
+    }
+
+    /**
+     * Look for an IIS URL Rewrite rule that redirects to HTTPS.
+     *
+     * web.config is read first, then the server-level applicationHost.config,
+     * which IIS merges into every site but application pools usually cannot read.
+     *
+     * @param bool $serverConfigReadable Set to false when applicationHost.config had to be
+     *                                   consulted and could not be read
+     *
+     * @return string|null Where the redirect was found, or null when none was found
+     */
+    private function findIisRedirect(bool &$serverConfigReadable): ?string
+    {
+        $webConfigPath = JPATH_ROOT . '/web.config';
+
+        if (file_exists($webConfigPath)) {
+            $webConfigContent = file_get_contents($webConfigPath);
+
+            if (is_string($webConfigContent)
+                && $this->hasIisHttpsRedirectRule(preg_replace('/<!--.*?-->/s', '', $webConfigContent) ?? '')) {
+                return self::SOURCE_WEB_CONFIG;
+            }
+        }
+
+        $serverConfig = $this->getServerEnvironment()
+            ->getIisApplicationHostConfig()
+            ->getEffectiveConfig();
+
+        if ($serverConfig === null) {
+            $serverConfigReadable = false;
+
+            return null;
+        }
+
+        return $this->hasIisHttpsRedirectRule($serverConfig) ? self::SOURCE_IIS_SERVER_CONFIG : null;
+    }
+
+    /**
+     * Whether IIS configuration XML has a rewrite rule whose action redirects to https://.
+     *
+     * @param string $config Configuration XML with comments removed
+     *
+     * @return bool True when a <rule> contains <action type="Redirect" url="https://...">
+     */
+    private function hasIisHttpsRedirectRule(string $config): bool
+    {
+        if (preg_match_all('/<rule\b[^>]*>(.*?)<\/rule>/is', $config, $rules) < 1) {
+            return false;
+        }
+
+        foreach ($rules[1] as $rule) {
+            if (preg_match_all('/<action\b([^>]*)>/i', $rule, $actions) < 1) {
+                continue;
+            }
+
+            foreach ($actions[1] as $attributes) {
+                if (preg_match('/\btype\s*=\s*"Redirect"/i', $attributes) === 1
+                    && preg_match('/\burl\s*=\s*"https:\/\//i', $attributes) === 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

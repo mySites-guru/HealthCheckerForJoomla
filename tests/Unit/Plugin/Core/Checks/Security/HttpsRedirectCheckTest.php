@@ -14,6 +14,8 @@ use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
 use MySitesGuru\HealthChecker\Component\Administrator\Check\HealthStatus;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\IisApplicationHostConfig;
+use MySitesGuru\HealthChecker\Component\Administrator\Service\ServerEnvironment;
 use MySitesGuru\HealthChecker\Plugin\Core\Checks\Security\HttpsRedirectCheck;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +57,12 @@ class HttpsRedirectCheckTest extends TestCase
         if (file_exists($this->htaccessPath)) {
             chmod($this->htaccessPath, 0644);
             unlink($this->htaccessPath);
+        }
+
+        foreach (['/web.config', '/applicationHost.config'] as $file) {
+            if (file_exists(JPATH_ROOT . $file)) {
+                unlink(JPATH_ROOT . $file);
+            }
         }
     }
 
@@ -446,5 +454,184 @@ HTACCESS;
         // - not critical (hasHtaccessRedirect is true OR isHttps is false... but htaccess exists)
         // - falls to final Good
         $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+    }
+
+    public function testIisIgnoresHtaccessRedirect(): void
+    {
+        file_put_contents($this->htaccessPath, "RewriteCond %{HTTPS} off\n");
+        $this->useIis(null);
+        $this->cmsApplication->set('force_ssl', 0);
+        Uri::setMockSsl(true);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING_3_IIS '
+            . 'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_IIS_SERVER_CONFIG_UNREADABLE',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisGoodWhenWebConfigHasHttpsRedirectRule(): void
+    {
+        file_put_contents(JPATH_ROOT . '/web.config', $this->iisRedirectConfig(''));
+        $this->useIis(null);
+        $this->cmsApplication->set('force_ssl', 0);
+        Uri::setMockSsl(true);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD_IIS', $healthCheckResult->description);
+    }
+
+    public function testIisIgnoresCommentedOutRedirectRule(): void
+    {
+        file_put_contents(
+            JPATH_ROOT . '/web.config',
+            '<configuration><!-- ' . $this->iisRedirectConfig('') . ' --></configuration>',
+        );
+        $this->useIis('<configuration />');
+        $this->cmsApplication->set('force_ssl', 0);
+        Uri::setMockSsl(true);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING_3_IIS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisGoodWhenApplicationHostConfigHasHttpsRedirectRule(): void
+    {
+        $this->useIis($this->iisRedirectConfig('globalRules'));
+        $this->cmsApplication->set('force_ssl', 0);
+        Uri::setMockSsl(true);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD_IIS_SERVER_CONFIG',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testIisRuleRedirectingToHttpIsNotAnHttpsRedirect(): void
+    {
+        file_put_contents(
+            JPATH_ROOT . '/web.config',
+            '<configuration><rewrite><rules><rule name="Old"><action type="Redirect" url="http://example.com/{R:1}" />'
+            . '</rule></rules></rewrite></configuration>',
+        );
+        $this->useIis('<configuration />');
+        $this->cmsApplication->set('force_ssl', 0);
+        Uri::setMockSsl(false);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_CRITICAL_SERVER',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testNginxDoesNotPointAtHtaccess(): void
+    {
+        file_put_contents($this->htaccessPath, "RewriteCond %{HTTPS} off\n");
+        $this->httpsRedirectCheck->setServerEnvironment(new ServerEnvironment('Linux', 'nginx/1.25.3', 'fpm-fcgi'));
+        $this->cmsApplication->set('force_ssl', 0);
+        Uri::setMockSsl(true);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Warning, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_WARNING_3_NO_HTACCESS',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testCaddyCriticalWithoutHttpsPointsAtServerConfiguration(): void
+    {
+        $this->httpsRedirectCheck->setServerEnvironment(new ServerEnvironment('Linux', 'Caddy', 'frankenphp'));
+        $this->cmsApplication->set('force_ssl', 0);
+        Uri::setMockSsl(false);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Critical, $healthCheckResult->healthStatus);
+        $this->assertSame(
+            'COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_CRITICAL_SERVER',
+            $healthCheckResult->description,
+        );
+    }
+
+    public function testNginxGoodWithForceSsl(): void
+    {
+        $this->httpsRedirectCheck->setServerEnvironment(new ServerEnvironment('Linux', 'nginx/1.25.3', 'fpm-fcgi'));
+        $this->cmsApplication->set('force_ssl', 2);
+        Uri::setMockSsl(true);
+
+        $healthCheckResult = $this->httpsRedirectCheck->run();
+
+        $this->assertSame(HealthStatus::Good, $healthCheckResult->healthStatus);
+        $this->assertSame('COM_HEALTHCHECKER_CHECK_SECURITY_HTTPS_REDIRECT_GOOD', $healthCheckResult->description);
+    }
+
+    /**
+     * Switch the check to IIS for the site "Joomla".
+     *
+     * @param string|null $applicationHostConfig applicationHost.config content, or null for an unreadable file
+     */
+    private function useIis(?string $applicationHostConfig): void
+    {
+        $path = JPATH_ROOT . '/applicationHost.config';
+
+        if ($applicationHostConfig !== null) {
+            file_put_contents($path, $applicationHostConfig);
+        }
+
+        $this->httpsRedirectCheck->setServerEnvironment(
+            new ServerEnvironment(
+                'Windows',
+                'Microsoft-IIS/10.0',
+                'cgi-fcgi',
+                new IisApplicationHostConfig(
+                    $applicationHostConfig === null ? JPATH_ROOT . '/missing.config' : $path,
+                    'Joomla',
+                ),
+            ),
+        );
+    }
+
+    /**
+     * IIS configuration with the usual HTTP to HTTPS URL Rewrite rule.
+     *
+     * @param string $listElement 'globalRules' for server level, '' for a site's web.config
+     */
+    private function iisRedirectConfig(string $listElement): string
+    {
+        $list = $listElement === '' ? 'rules' : $listElement;
+
+        return <<<XML
+<configuration>
+    <system.webServer>
+        <rewrite>
+            <{$list}>
+                <rule name="HTTP to HTTPS" stopProcessing="true">
+                    <match url="(.*)" />
+                    <conditions><add input="{HTTPS}" pattern="^OFF$" /></conditions>
+                    <action redirectType="Permanent" type="Redirect" url="https://{HTTP_HOST}/{R:1}" />
+                </rule>
+            </{$list}>
+        </rewrite>
+    </system.webServer>
+</configuration>
+XML;
     }
 }
